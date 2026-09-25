@@ -51,7 +51,7 @@ class ConfirmPendingItem(
 
         val transaction = when (parsed.transactionKind) {
             doug.financetracker.domain.parser.TransactionKind.EXPENSE -> {
-                val source = AccountResolver.resolve(parsed.sourceAccountHint, allAccounts)
+                val source = AccountResolver.resolve(parsed.sourceAccountHint, allAccounts, parsed.institution)
                     ?: throw NeedsAccountSelection("Select the source account for this expense.")
                 Transaction(
                     type = TransactionType.EXPENSE,
@@ -62,7 +62,7 @@ class ConfirmPendingItem(
                 )
             }
             TransactionKind.INCOME -> {
-                val dest = AccountResolver.resolve(parsed.destinationAccountHint, allAccounts)
+                val dest = AccountResolver.resolve(parsed.destinationAccountHint, allAccounts, parsed.institution)
                     ?: throw NeedsAccountSelection("Select the destination account for this income.")
                 Transaction(
                     type = TransactionType.INCOME,
@@ -73,9 +73,9 @@ class ConfirmPendingItem(
                 )
             }
             TransactionKind.TRANSFER -> {
-                val source = AccountResolver.resolve(parsed.sourceAccountHint, allAccounts)
+                val source = AccountResolver.resolve(parsed.sourceAccountHint, allAccounts, parsed.institution)
                     ?: throw NeedsAccountSelection("Select the source account for this transfer.")
-                val dest = AccountResolver.resolve(parsed.destinationAccountHint, allAccounts)
+                val dest = AccountResolver.resolve(parsed.destinationAccountHint, allAccounts, parsed.institution)
                     ?: throw NeedsAccountSelection("Select the destination account for this transfer.")
                 Transaction(
                     type = TransactionType.TRANSFER,
@@ -106,9 +106,9 @@ class ConfirmPendingItem(
             ?: return null
         val amount = outgoing.parsed.amountPesos ?: incoming.parsed.amountPesos ?: return null
         val allAccounts = accounts.getAll()
-        val source = AccountResolver.resolve(outgoing.parsed.sourceAccountHint, allAccounts)
+        val source = AccountResolver.resolve(outgoing.parsed.sourceAccountHint, allAccounts, outgoing.parsed.institution)
             ?: throw NeedsAccountSelection("Select the source account for this transfer.")
-        val dest = AccountResolver.resolve(incoming.parsed.destinationAccountHint, allAccounts)
+        val dest = AccountResolver.resolve(incoming.parsed.destinationAccountHint, allAccounts, incoming.parsed.institution)
             ?: throw NeedsAccountSelection("Select the destination account for this transfer.")
         if (source.id == dest.id) {
             throw NeedsAccountSelection("Transfer accounts must differ; resolve in the edit form.")

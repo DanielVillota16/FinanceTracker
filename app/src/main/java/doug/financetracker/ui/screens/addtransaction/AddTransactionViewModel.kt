@@ -39,6 +39,13 @@ data class AddTransactionUiState(
     val sourceAccountId: Long? = null,
     val destinationAccountId: Long? = null,
     val accountError: String? = null,
+    /**
+     * Set when a pending item carried an account hint that matched nothing:
+     * the form must NOT fall back to an arbitrary first account — the user
+     * has to pick explicitly.
+     */
+    val suppressAccountDefault: Boolean = false,
+    val accountHintWarning: String? = null,
     val tagText: String = "",
     val selectedTagIds: Set<Long> = emptySet(),
     val accounts: List<Account> = emptyList(),
@@ -76,11 +83,15 @@ class AddTransactionViewModel(
         form.copy(
             accounts = accounts,
             existingTags = tags,
-            // Default account selections once accounts load.
-            sourceAccountId = form.sourceAccountId ?: accounts.firstOrNull()?.id,
+            // Default account selections once accounts load — unless a pending
+            // hint went unmatched, in which case no silent default is applied.
+            sourceAccountId = form.sourceAccountId
+                ?: if (form.suppressAccountDefault) null else accounts.firstOrNull()?.id,
             destinationAccountId = form.destinationAccountId ?: when (form.type) {
-                TransactionType.TRANSFER -> accounts.getOrNull(1)?.id ?: accounts.firstOrNull()?.id
-                TransactionType.INCOME -> accounts.firstOrNull()?.id
+                TransactionType.TRANSFER -> if (form.suppressAccountDefault) null
+                else accounts.getOrNull(1)?.id ?: accounts.firstOrNull()?.id
+                TransactionType.INCOME -> if (form.suppressAccountDefault) null
+                else accounts.firstOrNull()?.id
                 TransactionType.EXPENSE -> form.destinationAccountId
             },
             dateMillis = if (form.dateMillis == 0L) startOfLocalDayUtc(now) else form.dateMillis
@@ -116,49 +127,54 @@ class AddTransactionViewModel(
                 val dateTime = parsed.timestampMillis
                     ?: item.sourceEvent.eventTime
                     ?: item.sourceEvent.receivedAt
+                val resolvedType = when (parsed.transactionKind) {
+                    TransactionKind.EXPENSE -> TransactionType.EXPENSE
+                    TransactionKind.INCOME -> TransactionType.INCOME
+                    TransactionKind.TRANSFER -> TransactionType.TRANSFER
+                    TransactionKind.UNKNOWN -> null
+                }
+                val srcResolved = doug.financetracker.domain.correlation.AccountResolver.resolve(
+                    parsed.sourceAccountHint, accounts, parsed.institution
+                )
+                val dstResolved = doug.financetracker.domain.correlation.AccountResolver.resolve(
+                    parsed.destinationAccountHint, accounts, parsed.institution
+                )
+                val needsSource = resolvedType != TransactionType.INCOME
+                val needsDest = resolvedType != TransactionType.EXPENSE
+                val unmatched = mutableListOf<String>()
+                if (needsSource && parsed.sourceAccountHint != null && srcResolved == null) {
+                    unmatched += hintLabel(parsed.sourceAccountHint)
+                }
+                if (needsDest && parsed.destinationAccountHint != null && dstResolved == null) {
+                    unmatched += hintLabel(parsed.destinationAccountHint)
+                }
                 formOnly.update {
                     it.copy(
-                        type = when (parsed.transactionKind) {
-                            TransactionKind.EXPENSE -> TransactionType.EXPENSE
-                            TransactionKind.INCOME -> TransactionType.INCOME
-                            TransactionKind.TRANSFER -> TransactionType.TRANSFER
-                            TransactionKind.UNKNOWN -> it.type
-                        },
+                        type = resolvedType ?: it.type,
                         amountText = parsed.amountPesos?.toString().orEmpty(),
                         dateMillis = startOfLocalDayUtc(dateTime),
                         hour = hourOf(dateTime),
                         minute = minuteOf(dateTime),
                         counterparty = parsed.counterparty.orEmpty(),
-                        sourceAccountId = resolveHint(parsed.sourceAccountHint, accounts)?.id
-                            ?: it.sourceAccountId,
-                        destinationAccountId = resolveHint(parsed.destinationAccountHint, accounts)?.id
-                            ?: it.destinationAccountId
+                        sourceAccountId = srcResolved?.id ?: it.sourceAccountId,
+                        destinationAccountId = dstResolved?.id ?: it.destinationAccountId,
+                        suppressAccountDefault = unmatched.isNotEmpty(),
+                        accountHintWarning = unmatched.distinct().takeIf { it.isNotEmpty() }?.let {
+                            "Could not match ${it.joinToString(" and ")} to your accounts — pick one."
+                        }
                     )
                 }
             }
         }
     }
 
-    private fun resolveHint(
-        hint: doug.financetracker.domain.parser.AccountHint?,
-        accounts: List<Account>
-    ): Account? {
-        if (hint == null) return null
-        if (hint.isCash) {
-            return accounts.firstOrNull { it.accountType == "CASH" }
-                ?: accounts.firstOrNull { it.name.equals("Cash", ignoreCase = true) }
+    private fun hintLabel(hint: doug.financetracker.domain.parser.AccountHint): String =
+        when {
+            hint.isCash -> "Cash"
+            hint.lastDigits.isNotEmpty() -> "card ****${hint.lastDigits}"
+            !hint.label.isNullOrBlank() -> "\"${hint.label}\""
+            else -> "the account"
         }
-        if (hint.lastDigits.isNotEmpty()) {
-            accounts.firstOrNull { it.identifierSuffix == hint.lastDigits }?.let { return it }
-        }
-        hint.label?.takeIf { it.isNotBlank() }?.let { label ->
-            accounts.firstOrNull {
-                it.institution.equals(label, ignoreCase = true) ||
-                    it.name.equals(label, ignoreCase = true)
-            }?.let { return it }
-        }
-        return null
-    }
 
     fun onTypeChange(type: TransactionType) {
         formOnly.update { it.copy(type = type, accountError = null) }
@@ -167,9 +183,10 @@ class AddTransactionViewModel(
     fun onAmountChange(v: String) = formOnly.update { it.copy(amountText = v, amountError = null) }
     fun onDescriptionChange(v: String) = formOnly.update { it.copy(description = v) }
     fun onCounterpartyChange(v: String) = formOnly.update { it.copy(counterparty = v) }
-    fun onSourceAccountChange(id: Long?) = formOnly.update { it.copy(sourceAccountId = id, accountError = null) }
+    fun onSourceAccountChange(id: Long?) =
+        formOnly.update { it.copy(sourceAccountId = id, accountError = null, accountHintWarning = null) }
     fun onDestinationAccountChange(id: Long?) =
-        formOnly.update { it.copy(destinationAccountId = id, accountError = null) }
+        formOnly.update { it.copy(destinationAccountId = id, accountError = null, accountHintWarning = null) }
 
     fun onDateChange(millis: Long) =
         formOnly.update { it.copy(dateMillis = startOfUtcDay(millis)) }

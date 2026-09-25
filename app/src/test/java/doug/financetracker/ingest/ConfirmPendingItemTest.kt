@@ -124,8 +124,7 @@ class ConfirmPendingItemTest {
     }
 
     @Test
-    fun `confirm expense resolves hint and links evidence`() = runTest {
-        val (confirm, tx, pending) = setup(pendingItem(parsed = expenseParsed()))
+    fun `confirm expense resolves hint and links evidence`() = runTest {        val (confirm, tx, pending) = setup(pendingItem(parsed = expenseParsed()))
         val txId = confirm.confirm(10L)
         assertEquals(1L, txId)
         val created = tx.created.single()
@@ -157,8 +156,13 @@ class ConfirmPendingItemTest {
 
     @Test
     fun `unresolvable account throws and creates nothing`() = runTest {
+        // Neither suffix, nor institution (no single Bancolombia match among
+        // these accounts), nor label resolves: the user must pick.
         val (confirm, tx, _) = setup(
-            pendingItem(parsed = expenseParsed(hint = AccountHint("0000")))
+            pendingItem(
+                parsed = expenseParsed(hint = AccountHint("0000")).copy(institution = "UnknownBank")
+            ),
+            accounts = listOf(nequi, cash)
         )
         try {
             confirm.confirm(10L)
@@ -289,5 +293,23 @@ class ConfirmPendingItemTest {
         assertEquals(8_000L, created.dateTime)
         // Primary confirm links the whole candidate.
         assertEquals(listOf(10L to 1L), pending.confirmed)
+    }
+
+    @Test
+    fun `confirm falls back to the message institution without suffixes`() = runTest {
+        // Seeded-default accounts carry no card suffixes: the hint alone
+        // cannot match, but the single Bancolombia account still resolves.
+        val suffixLess = listOf(
+            bancolombia.copy(id = 1, identifierSuffix = ""),
+            nequi,
+            cash
+        )
+        val (confirm, tx, _) = setup(
+            pendingItem(parsed = expenseParsed(hint = AccountHint("0757"))),
+            accounts = suffixLess
+        )
+        val txId = confirm.confirm(10L)
+        assertEquals(1L, txId)
+        assertEquals(1L, tx.created.single().sourceAccountId)
     }
 }

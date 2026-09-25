@@ -175,6 +175,9 @@ fun AddTransactionScreen(
             )
         }
         s.accountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        s.accountHintWarning?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
 
         if (s.type != TransactionType.TRANSFER) {
             OutlinedTextField(
