@@ -62,6 +62,7 @@ fun SettingsScreen(
     val ingestResult by vm.ingestResult.collectAsStateWithLifecycle()
     val notificationEnabled by vm.notificationEnabled.collectAsStateWithLifecycle()
     val smsGranted by vm.smsGranted.collectAsStateWithLifecycle()
+    val liveSmsGranted by vm.liveSmsGranted.collectAsStateWithLifecycle()
     val smsImport by vm.smsImport.collectAsStateWithLifecycle()
     val authSession by vm.authSession.collectAsStateWithLifecycle()
     val authBusy by vm.authBusy.collectAsStateWithLifecycle()
@@ -71,7 +72,7 @@ fun SettingsScreen(
     var showAddAccount by remember { mutableStateOf(false) }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestMultiplePermissions()
     ) { vm.refreshSmsPermission() }
 
     LaunchedEffect(Unit) {
@@ -185,9 +186,15 @@ fun SettingsScreen(
         item {
             SmsSourcesCard(
                 granted = smsGranted,
+                liveGranted = liveSmsGranted,
                 importState = smsImport,
                 onGrant = {
-                    smsPermissionLauncher.launch(android.Manifest.permission.READ_SMS)
+                    smsPermissionLauncher.launch(
+                        arrayOf(
+                            android.Manifest.permission.READ_SMS,
+                            android.Manifest.permission.RECEIVE_SMS
+                        )
+                    )
                 },
                 onImport = { days -> vm.runSmsImport(days) },
                 onOpenPending = onOpenPending
@@ -246,6 +253,7 @@ fun SettingsScreen(
 @Composable
 private fun SmsSourcesCard(
     granted: Boolean,
+    liveGranted: Boolean,
     importState: SettingsViewModel.SmsImportState,
     onGrant: () -> Unit,
     onImport: (Long?) -> Unit,
@@ -257,11 +265,18 @@ private fun SmsSourcesCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("SMS sources", style = MaterialTheme.typography.titleMedium)
+            val statusText = when {
+                granted && liveGranted ->
+                    "SMS access granted — new bank messages are detected automatically."
+                granted ->
+                    "Historical import works, but live detection is off. Grant the " +
+                        "receive permission so new messages arrive automatically."
+                else -> "Grant SMS access to detect bank messages and enable import."
+            }
             Text(
-                if (granted) "SMS access granted — new bank messages are detected automatically."
-                else "Grant SMS access to detect bank messages and enable import.",
+                statusText,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (granted) MaterialTheme.colorScheme.primary
+                color = if (granted && liveGranted) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.error
             )
             Text(
@@ -270,7 +285,7 @@ private fun SmsSourcesCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (!granted) {
+            if (!granted || !liveGranted) {
                 TextButton(onClick = onGrant) { Text("Grant SMS access") }
             }
             Text("Historical import (safe to re-run — duplicates are skipped)", style = MaterialTheme.typography.labelLarge)

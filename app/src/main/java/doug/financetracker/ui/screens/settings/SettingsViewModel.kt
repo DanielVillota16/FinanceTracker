@@ -108,8 +108,19 @@ class SettingsViewModel(
     private val _smsGranted = MutableStateFlow(false)
     val smsGranted: StateFlow<Boolean> = _smsGranted.asStateFlow()
 
+    /**
+     * Live detection needs RECEIVE_SMS; the system only delivers the
+     * SMS_RECEIVED broadcast to apps holding it. READ_SMS alone (enough for
+     * historical import) leaves the receiver deaf — each permission is
+     * granted individually, so both must be requested and tracked.
+     */
+    private val _liveSmsGranted = MutableStateFlow(false)
+    val liveSmsGranted: StateFlow<Boolean> = _liveSmsGranted.asStateFlow()
+
     fun refreshSmsPermission() {
         _smsGranted.value = app.checkSelfPermission(Manifest.permission.READ_SMS) ==
+            PackageManager.PERMISSION_GRANTED
+        _liveSmsGranted.value = app.checkSelfPermission(Manifest.permission.RECEIVE_SMS) ==
             PackageManager.PERMISSION_GRANTED
     }
 
