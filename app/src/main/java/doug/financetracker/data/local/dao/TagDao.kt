@@ -44,4 +44,7 @@ interface TagDao {
 
     @Query("SELECT tagId FROM transaction_tags WHERE transactionId = :transactionId")
     suspend fun tagIdsFor(transactionId: Long): List<Long>
+
+    @Query("SELECT COUNT(*) FROM tags")
+    suspend fun count(): Int
 }

@@ -27,4 +27,7 @@ interface TransactionCandidateDao {
             "WHERE id = :candidateId"
     )
     suspend fun markTransfer(candidateId: Long, now: Long)
+
+    @Query("SELECT COUNT(*) FROM transaction_candidates WHERE status = 'PENDING'")
+    suspend fun pendingCount(): Int
 }

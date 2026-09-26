@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,14 +50,15 @@ import doug.financetracker.ui.vmFactory
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
-    onOpenPending: () -> Unit
+    onOpenPending: () -> Unit,
+    onResetDone: () -> Unit
 ) {
     val context = LocalContext.current
     val vm: SettingsViewModel = viewModel(
         factory = vmFactory {
             val c = appContainer(context)
             val app = context.applicationContext as FinanceTrackerApp
-            SettingsViewModel(app, c.accountRepository, c.tagRepository, c.ingestSourceMessage, c.authRepository, c.syncEngine, c.smsSenderSettings)
+            SettingsViewModel(app, c.accountRepository, c.tagRepository, c.ingestSourceMessage, c.authRepository, c.syncEngine, c.smsSenderSettings, c.resetManager)
         }
     )
     val state by vm.state.collectAsStateWithLifecycle()
@@ -69,6 +72,8 @@ fun SettingsScreen(
     val authError by vm.authError.collectAsStateWithLifecycle()
     val syncStatus by vm.syncStatus.collectAsStateWithLifecycle()
     val extraSenders by vm.extraSenders.collectAsStateWithLifecycle()
+    val resetCounts by vm.resetCounts.collectAsStateWithLifecycle()
+    val resetState by vm.resetState.collectAsStateWithLifecycle()
     var showAddAccount by remember { mutableStateOf(false) }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
@@ -227,6 +232,18 @@ fun SettingsScreen(
                     onSyncNow = vm::syncNow
                 )
             }
+        }
+        item {
+            DangerZoneCard(
+                counts = resetCounts,
+                resetState = resetState,
+                syncing = syncStatus == doug.financetracker.data.remote.supabase.SyncEngine.Status.Syncing,
+                signedIn = authSession != null,
+                onOpen = vm::refreshResetCounts,
+                onConfirm = vm::resetAll,
+                onDismiss = vm::clearReset,
+                onDone = onResetDone
+            )
         }
         item {
             IngestTestCard(
@@ -517,6 +534,164 @@ private fun ExtraSendersCard(
             }
         }
     }
+}
+
+@Composable
+private fun DangerZoneCard(
+    counts: doug.financetracker.data.remote.supabase.ResetManager.LocalCounts?,
+    resetState: SettingsViewModel.ResetState,
+    syncing: Boolean,
+    signedIn: Boolean,
+    onOpen: () -> Unit,
+    onConfirm: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onDone: () -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Danger zone", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Delete all local data and start fresh.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(
+                enabled = !syncing,
+                onClick = {
+                    onOpen()
+                    showDialog = true
+                }
+            ) { Text("Reset local data…", color = MaterialTheme.colorScheme.error) }
+        }
+    }
+
+    if (showDialog) {
+        ResetDialog(
+            counts = counts,
+            resetState = resetState,
+            signedIn = signedIn,
+            onConfirm = onConfirm,
+            onClose = {
+                onDismiss()
+                showDialog = false
+            },
+            onDone = {
+                onDismiss()
+                showDialog = false
+                onDone()
+            }
+        )
+    }
+}
+
+@Composable
+private fun ResetDialog(
+    counts: doug.financetracker.data.remote.supabase.ResetManager.LocalCounts?,
+    resetState: SettingsViewModel.ResetState,
+    signedIn: Boolean,
+    onConfirm: (Boolean) -> Unit,
+    onClose: () -> Unit,
+    onDone: () -> Unit
+) {
+    var wipeRemote by remember { mutableStateOf(false) }
+    var phrase by remember { mutableStateOf("") }
+    val working = resetState == SettingsViewModel.ResetState.Working
+    val done = resetState as? SettingsViewModel.ResetState.Done
+    val failed = resetState as? SettingsViewModel.ResetState.Failed
+    val phraseOk =
+        doug.financetracker.data.remote.supabase.ResetManager.isConfirmPhraseValid(phrase)
+
+    AlertDialog(
+        onDismissRequest = { if (!working) onClose() },
+        title = { Text("Reset all local data?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    done != null -> Text(
+                        if (done.wipedRemote) "Local data and remote backup deleted. " +
+                            "Sign in again to start fresh."
+                        else "Local data deleted. To restore from backup: " +
+                            "sign in, sync FIRST, then work the review queue."
+                    )
+                    working -> {
+                        androidx.compose.material3.CircularProgressIndicator()
+                        Text("Resetting…")
+                    }
+                    else -> {
+                        Text(
+                            "This permanently deletes " +
+                                (counts?.let {
+                                    "${it.transactions} transactions, " +
+                                        "${it.sourceEvents} source events, " +
+                                        "${it.candidates} pending candidates, " +
+                                        "${it.tags} tags"
+                                } ?: "all local records") +
+                                ", resets accounts to defaults, and signs you out. " +
+                                "Extra SMS senders are kept."
+                        )
+                        if (signedIn) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = wipeRemote,
+                                    onCheckedChange = { wipeRemote = it }
+                                )
+                                Text(
+                                    "Also delete my remote backup",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                            if (!wipeRemote) {
+                                Text(
+                                    "Remote backup stays. Re-synced transactions will " +
+                                        "appear twice remotely — wipe it now or don't sync.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        } else {
+                            Text(
+                                "Not signed in: only local data will be deleted.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        failed?.let {
+                            Text(it.message, color = MaterialTheme.colorScheme.error)
+                        }
+                        OutlinedTextField(
+                            value = phrase,
+                            onValueChange = { phrase = it },
+                            label = { Text("Type \"delete my data\" to confirm") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (done != null) {
+                TextButton(onClick = onDone) { Text("Back to start") }
+            } else {
+                TextButton(
+                    enabled = !working && phraseOk,
+                    onClick = { onConfirm(wipeRemote && signedIn) }
+                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        dismissButton = {
+            if (!working && done == null) {
+                TextButton(onClick = onClose) { Text("Cancel") }
+            }
+        }
+    )
 }
 
 @Composable

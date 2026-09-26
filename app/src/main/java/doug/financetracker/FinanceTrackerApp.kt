@@ -4,6 +4,7 @@ import android.app.Application
 import doug.financetracker.data.local.database.FinanceDatabase
 import doug.financetracker.data.local.preferences.SmsSenderSettings
 import doug.financetracker.data.remote.supabase.AuthRepository
+import doug.financetracker.data.remote.supabase.ResetManager
 import doug.financetracker.data.remote.supabase.SupabaseProvider
 import doug.financetracker.data.remote.supabase.SyncEngine
 import doug.financetracker.data.repository.RoomAccountRepository
@@ -46,6 +47,7 @@ class AppContainer(app: Application) {
     val supabaseProvider = SupabaseProvider()
     val authRepository = AuthRepository(supabaseProvider)
     val syncEngine = SyncEngine(db, supabaseProvider, authRepository)
+    val resetManager = ResetManager(db, supabaseProvider, authRepository)
     val smsSenderSettings = SmsSenderSettings.create(app)
 
     val observeTransactionDetails = ObserveTransactionDetails(transactionRepository)

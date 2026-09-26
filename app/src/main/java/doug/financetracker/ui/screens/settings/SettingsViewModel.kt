@@ -34,7 +34,8 @@ class SettingsViewModel(
     private val ingest: IngestSourceMessage,
     private val auth: doug.financetracker.data.remote.supabase.AuthRepository,
     private val sync: doug.financetracker.data.remote.supabase.SyncEngine,
-    private val senders: doug.financetracker.data.local.preferences.SmsSenderSettings
+    private val senders: doug.financetracker.data.local.preferences.SmsSenderSettings,
+    private val reset: doug.financetracker.data.remote.supabase.ResetManager
 ) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(
@@ -224,5 +225,62 @@ class SettingsViewModel(
 
     fun syncNow() {
         viewModelScope.launch { sync.syncNow() }
+    }
+
+    // Danger-zone reset ------------------------------------------------------
+
+    sealed interface ResetState {
+        data object Idle : ResetState
+        data object Working : ResetState
+        data class Done(val wipedRemote: Boolean) : ResetState
+        data class Failed(val message: String) : ResetState
+    }
+
+    private val _resetCounts =
+        MutableStateFlow<doug.financetracker.data.remote.supabase.ResetManager.LocalCounts?>(
+            null
+        )
+    val resetCounts: StateFlow<doug.financetracker.data.remote.supabase.ResetManager.LocalCounts?> =
+        _resetCounts.asStateFlow()
+
+    private val _resetState: MutableStateFlow<ResetState> = MutableStateFlow(ResetState.Idle)
+    val resetState: StateFlow<ResetState> = _resetState.asStateFlow()
+
+    fun refreshResetCounts() {
+        viewModelScope.launch {
+            _resetCounts.value = try {
+                reset.localCounts()
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    fun clearReset() {
+        _resetState.value = ResetState.Idle
+        _resetCounts.value = null
+    }
+
+    /**
+     * Remote wipe (when requested) runs first so a failure leaves local data
+     * intact; then local wipe + sign-out. Blocked while a sync is running.
+     */
+    fun resetAll(wipeRemote: Boolean) {
+        if (_resetState.value == ResetState.Working) return
+        if (sync.status.value == doug.financetracker.data.remote.supabase.SyncEngine.Status.Syncing) {
+            _resetState.value = ResetState.Failed("Wait for the running sync to finish first.")
+            return
+        }
+        viewModelScope.launch {
+            _resetState.value = ResetState.Working
+            _resetState.value = try {
+                if (wipeRemote) reset.wipeRemote()
+                reset.wipeLocalData()
+                reset.signOut()
+                ResetState.Done(wipeRemote)
+            } catch (e: Exception) {
+                ResetState.Failed(e.message ?: "Reset failed; local data is intact.")
+            }
+        }
     }
 }

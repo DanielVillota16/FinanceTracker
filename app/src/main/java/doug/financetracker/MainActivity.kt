@@ -146,7 +146,14 @@ fun FinanceTrackerRoot() {
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(
-                        onOpenPending = { navController.navigate(Routes.PENDING) }
+                        onOpenPending = { navController.navigate(Routes.PENDING) },
+                        onResetDone = {
+                            navController.popBackStack(
+                                Routes.TRANSACTIONS,
+                                inclusive = false,
+                                saveState = false
+                            )
+                        }
                     )
                 }
             }
