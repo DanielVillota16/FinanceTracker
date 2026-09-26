@@ -422,6 +422,8 @@ private fun SyncCard(
                     "Sync is not configured on this build."
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.SignedOut ->
                     "Sign in to sync."
+                doug.financetracker.data.remote.supabase.SyncEngine.Status.SessionExpired ->
+                    "Your sign-in expired. Sign out and sign back in, then sync again."
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.Syncing ->
                     "Syncing…"
                 is doug.financetracker.data.remote.supabase.SyncEngine.Status.Success ->
@@ -445,6 +447,16 @@ private fun SyncCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            val firstError =
+                (status as? doug.financetracker.data.remote.supabase.SyncEngine.Status.Success)
+                    ?.firstError
+            if (firstError != null) {
+                Text(
+                    "First error: $firstError",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             TextButton(
                 enabled = status != doug.financetracker.data.remote.supabase.SyncEngine.Status.Syncing,
                 onClick = onSyncNow

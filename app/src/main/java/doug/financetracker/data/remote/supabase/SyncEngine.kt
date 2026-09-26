@@ -7,6 +7,7 @@ import doug.financetracker.data.local.entity.TagEntity
 import doug.financetracker.data.local.entity.TransactionEntity
 import doug.financetracker.data.local.entity.TransactionTagCrossRef
 import doug.financetracker.domain.model.SyncStatus
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,8 +38,17 @@ class SyncEngine(
         data object Idle : Status
         data object NotConfigured : Status
         data object SignedOut : Status
+        /** Stored session exists but the server rejects it (expired/revoked). */
+        data object SessionExpired : Status
         data object Syncing : Status
-        data class Success(val pushed: Int, val pulled: Int, val errors: Int, val at: Long) : Status
+        data class Success(
+            val pushed: Int,
+            val pulled: Int,
+            val errors: Int,
+            val at: Long,
+            /** First per-row failure, so "N errors" is diagnosable. */
+            val firstError: String? = null
+        ) : Status
         data class Error(val message: String) : Status
     }
 
@@ -60,15 +70,26 @@ class SyncEngine(
     private suspend fun run(): Status {
         val client = provider.client ?: return Status.NotConfigured
         auth.currentSession() ?: return Status.SignedOut
+        // A stored session can be dead (expired/revoked) while still present
+        // locally. Reads then silently return [] under RLS while every write
+        // fails — surfacing as cryptic "0 pushed, 0 pulled, N errors". Fail
+        // fast with an actionable state instead.
+        try {
+            client.auth.retrieveUserForCurrentSession()
+        } catch (e: Exception) {
+            return Status.SessionExpired
+        }
         val pg = client.postgrest
         var pushed = 0
         var pulled = 0
         var errors = 0
+        var firstError: String? = null
 
         suspend fun attempt(block: suspend () -> Unit) {
             try {
                 block()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                if (firstError == null) firstError = e.message ?: e.toString()
                 errors++
             }
         }
@@ -258,7 +279,7 @@ class SyncEngine(
             }
         }
 
-        return Status.Success(pushed, pulled, errors, System.currentTimeMillis())
+        return Status.Success(pushed, pulled, errors, System.currentTimeMillis(), firstError)
     }
 
     // Natural-key lookups ---------------------------------------------------
