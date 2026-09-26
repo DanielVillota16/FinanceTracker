@@ -21,6 +21,26 @@ class BancolombiaParserTest {
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     @Test
+    fun `real qr payment to llave parses as ambiguous transfer`() {
+        // Verbatim production SMS (holder-name prefix included).
+        val result = parser.parse(
+            "Bancolombia: JESUS DANIEL VILLOTA VILLOTA pagaste \$7,500.00 por codigo QR " +
+                "desde tu cuenta *8494 a la llave 0092874162 el 25/09/2026 a las 21:44. " +
+                "Con codigo QR es facil y de una. Dudas al 018000012345."
+        )
+        assertNotNull(result)
+        assertEquals(7_500L, result!!.amountPesos)
+        assertEquals(Direction.OUTGOING, result.direction)
+        assertEquals(TransactionKind.UNKNOWN, result.transactionKind)
+        assertEquals(listOf(TransactionKind.TRANSFER, TransactionKind.EXPENSE), result.possibleKinds)
+        assertEquals("Bancolombia", result.institution)
+        assertEquals("8494", result.sourceAccountHint?.lastDigits)
+        assertEquals("0092874162", result.reference)
+        assertEquals(millis(2026, 9, 25, 21, 44), result.timestampMillis)
+        assertEquals(Confidence.MEDIUM, result.confidence)
+    }
+
+    @Test
     fun `real purchase sms with service tail parses exactly`() {
         // Authoritative fixture, verbatim including the service tail.
         val result = parser.parse(

@@ -9,6 +9,7 @@ package doug.financetracker.domain.parser
  * - Transfer pay:   "Pagaste $975,500.00 a Banco Davivienda S A Zona Pa desde tu producto 8494 ..."
  * - BRE-B:          "Transferiste $60,000.00 a la llave <alias> ..."
  * - QR payment:     "Pagaste $40,000.00 por codigo QR [en <merchant>] ..."
+ * - QR to llave:    "pagaste $7,500.00 por codigo QR desde tu cuenta *8494 a la llave 0092874162 ..."
  * - ATM withdrawal: "Retiraste $100.000,00 en <ATM_ID> [con tu T.Deb *0757] ..."
  * - Scheduled bill: "... pago Factura Programada <NAME> por $85.000,00 ..."
  * - Incoming:       "Recibiste una transferencia de <SENDER> por $3,050,707.00 ..."
@@ -35,6 +36,9 @@ class BancolombiaParser : TransactionParser {
         Regex("""a\s+la\s+llave\s+(\S+)""", RegexOption.IGNORE_CASE)
     private val qrRx =
         Regex("""pagaste\s+\$?\s*([\d.,]+)\s+por\s+c[oó]digo\s+qr(?:\s+en\s+(.+?))?(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
+    /** Real shape: "pagaste $7,500.00 por codigo QR desde tu cuenta *8494 a la llave 0092874162 ..." */
+    private val qrLlaveRx =
+        Regex("""pagaste\s+\$?\s*([\d.,]+)\s+por\s+c[oó]digo\s+qr\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,6})\s+a la llave\s+(\S+)""", RegexOption.IGNORE_CASE)
     private val atmRx =
         Regex("""retiraste\s+\$?\s*([\d.,]+)\s+en\s+(\S+)(.*)""", RegexOption.IGNORE_CASE)
     private val billRx =
@@ -52,6 +56,7 @@ class BancolombiaParser : TransactionParser {
             atmRx.containsMatchIn(lower) ||
             billRx.containsMatchIn(lower) ||
             incomingRx.containsMatchIn(lower) ||
+            qrLlaveRx.containsMatchIn(lower) ||
             qrRx.containsMatchIn(lower)
     }
 
@@ -195,6 +200,19 @@ class BancolombiaParser : TransactionParser {
     }
 
     private fun parseQr(raw: String, timestamp: Long?, warnings: MutableList<String>): ParsedTransaction? {
+        // QR payment to a BRE-B llave: the destination account is unknown, so
+        // this stays ambiguous like any other transfer-out (never an expense
+        // by assumption).
+        qrLlaveRx.find(raw)?.let { m ->
+            val amount = CopAmountParser.parse(m.groupValues[1])
+            val source = AccountHint(lastDigits = m.groupValues[2])
+            val llave = m.groupValues[3].trimEnd('.', ',', ';')
+            warnings += "QR payment to llave \"$llave\"; destination ownership is unknown."
+            return base(amount, Direction.OUTGOING, TransactionKind.UNKNOWN,
+                possible = listOf(TransactionKind.TRANSFER, TransactionKind.EXPENSE),
+                source = source, dest = null, counterparty = null,
+                timestamp = timestamp, reference = llave.ifEmpty { null }, warnings = warnings)
+        }
         val m = qrRx.find(raw) ?: return null
         val amount = CopAmountParser.parse(m.groupValues[1])
         val counterparty = ParserUtils.cleanCounterparty(m.groupValues[2].ifEmpty { null })
