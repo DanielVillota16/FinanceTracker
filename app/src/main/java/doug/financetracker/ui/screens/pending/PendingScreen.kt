@@ -75,69 +75,78 @@ fun PendingScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Pending Review", style = MaterialTheme.typography.headlineSmall)
-            TextButton(onClick = { vm.setSelecting(!selecting) }) {
-                Text(if (selecting) "Cancel" else "Select")
-            }
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            "${candidates.size} candidate(s) awaiting confirmation",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        if (selecting) {
+    // Single scrolling list (same Easy-Mode rationale as TransactionsScreen:
+    // a fixed header would starve the inner list of height at large scales).
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        contentPadding = PaddingValues(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "${selected.size} selected",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Pending Review",
+                    style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
-                Button(
-                    enabled = selected.isNotEmpty(),
-                    onClick = vm::confirmSelected
-                ) { Text("Confirm") }
-                OutlinedButton(
-                    enabled = selected.isNotEmpty(),
-                    onClick = vm::dismissSelected
-                ) { Text("Dismiss") }
+                TextButton(onClick = { vm.setSelecting(!selecting) }) {
+                    Text(if (selecting) "Cancel" else "Select", maxLines = 1)
+                }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-        if (candidates.isEmpty()) {
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Nothing to review. New financial messages will appear here.",
-                style = MaterialTheme.typography.bodyMedium,
+                "${candidates.size} candidate(s) awaiting confirmation",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(candidates, key = { it.id }) { candidate ->
-                    val isSelected = candidate.id in selected
-                    PendingCard(
-                        candidate = candidate,
-                        selectionMode = selecting,
-                        isSelected = isSelected,
-                        onToggleSelect = { vm.toggleSelect(candidate.id) },
-                        onConfirm = { vm.confirmCandidate(candidate) },
-                        onEdit = { onEdit(candidate.primary.id) },
-                        onDismiss = { dismissTarget = candidate.id }
+        }
+        if (selecting) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "${selected.size} selected",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
                     )
+                    Button(
+                        enabled = selected.isNotEmpty(),
+                        onClick = vm::confirmSelected
+                    ) { Text("Confirm") }
+                    OutlinedButton(
+                        enabled = selected.isNotEmpty(),
+                        onClick = vm::dismissSelected
+                    ) { Text("Dismiss") }
                 }
+            }
+        }
+        if (candidates.isEmpty()) {
+            item {
+                Text(
+                    "Nothing to review. New financial messages will appear here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(candidates, key = { it.id }) { candidate ->
+                val isSelected = candidate.id in selected
+                PendingCard(
+                    candidate = candidate,
+                    selectionMode = selecting,
+                    isSelected = isSelected,
+                    onToggleSelect = { vm.toggleSelect(candidate.id) },
+                    onConfirm = { vm.confirmCandidate(candidate) },
+                    onEdit = { onEdit(candidate.primary.id) },
+                    onDismiss = { dismissTarget = candidate.id }
+                )
             }
         }
     }

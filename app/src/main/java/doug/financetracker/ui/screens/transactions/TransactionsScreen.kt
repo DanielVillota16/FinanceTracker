@@ -1,18 +1,18 @@
 package doug.financetracker.ui.screens.transactions
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
@@ -58,90 +58,104 @@ fun TransactionsScreen(
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)
+        // Single scrolling list: at large font/display scales (e.g. Samsung
+        // Easy Mode) a fixed header would consume the whole viewport and
+        // starve the inner list of height, making it look empty/unscrollable.
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            TotalsHeader(
-                income = state.totals.totalIncome,
-                expenses = state.totals.totalExpenses,
-                net = state.totals.net
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = vm::onQueryChange,
-                label = { Text("Search") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TypeFilter.entries.forEach { tf ->
-                    FilterChip(
-                        selected = state.typeFilter == tf,
-                        onClick = { vm.onTypeFilterChange(tf) },
-                        label = { Text(tf.name.lowercase().replaceFirstChar { it.uppercase() }) }
-                    )
+            item {
+                TotalsHeader(
+                    income = state.totals.totalIncome,
+                    expenses = state.totals.totalExpenses,
+                    net = state.totals.net
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = vm::onQueryChange,
+                    label = { Text("Search") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                // Horizontally scrollable: chips must never clip or pile up
+                // when the font scale grows.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    TypeFilter.entries.forEach { tf ->
+                        FilterChip(
+                            selected = state.typeFilter == tf,
+                            onClick = { vm.onTypeFilterChange(tf) },
+                            label = { Text(tf.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                        )
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DateFilter.entries.forEach { df ->
-                    FilterChip(
-                        selected = state.dateFilter == df,
-                        onClick = { vm.onDateFilterChange(df) },
-                        label = {
-                            Text(
-                                when (df) {
-                                    DateFilter.ALL -> "All time"
-                                    DateFilter.TODAY -> "Today"
-                                    DateFilter.LAST_7_DAYS -> "7 days"
-                                    DateFilter.LAST_30_DAYS -> "30 days"
-                                    DateFilter.THIS_MONTH -> "Month"
-                                }
-                            )
-                        }
-                    )
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    DateFilter.entries.forEach { df ->
+                        FilterChip(
+                            selected = state.dateFilter == df,
+                            onClick = { vm.onDateFilterChange(df) },
+                            label = {
+                                Text(
+                                    when (df) {
+                                        DateFilter.ALL -> "All time"
+                                        DateFilter.TODAY -> "Today"
+                                        DateFilter.LAST_7_DAYS -> "7 days"
+                                        DateFilter.LAST_30_DAYS -> "30 days"
+                                        DateFilter.THIS_MONTH -> "Month"
+                                    }
+                                )
+                            }
+                        )
+                    }
                 }
             }
             if (state.allTags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    state.allTags.forEach { tag ->
-                        FilterChip(
-                            selected = state.tagFilterId == tag.id,
-                            onClick = {
-                                vm.onTagFilterChange(
-                                    if (state.tagFilterId == tag.id) null else tag.id
-                                )
-                            },
-                            label = { Text(tag.name) }
-                        )
+                item {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        state.allTags.forEach { tag ->
+                            FilterChip(
+                                selected = state.tagFilterId == tag.id,
+                                onClick = {
+                                    vm.onTagFilterChange(
+                                        if (state.tagFilterId == tag.id) null else tag.id
+                                    )
+                                },
+                                label = { Text(tag.name) }
+                            )
+                        }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
             if (state.items.isEmpty()) {
-                Text(
-                    text = "No transactions yet. Tap + to record one.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                item {
+                    Text(
+                        text = "No transactions yet. Tap + to record one.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(state.items, key = { it.transaction.id }) { item ->
-                        TransactionRow(
-                            item = item,
-                            onClick = { onEdit(item.transaction.id) }
-                        )
-                    }
+                items(state.items, key = { it.transaction.id }) { item ->
+                    TransactionRow(
+                        item = item,
+                        onClick = { onEdit(item.transaction.id) }
+                    )
                 }
             }
         }
