@@ -452,7 +452,9 @@ private fun SyncCard(
                     ?.firstError
             if (firstError != null) {
                 Text(
-                    "First error: $firstError",
+                    // Trimmed: raw failures can embed the full request
+                    // (headers, JWT). Enough to diagnose, nothing to leak.
+                    "First error: ${firstError.take(300)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
