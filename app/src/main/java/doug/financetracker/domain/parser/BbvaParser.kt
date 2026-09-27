@@ -20,7 +20,7 @@ class BbvaParser : NotificationParser {
 
     /** Real shape: "... compra por $X en MERCHANT con tu tarjeta BBVA *XXXX. El DATE ..." */
     private val bbvaCardPurchaseRx = Regex(
-        """realizaste\s+una\s+compra\s+por\s+\$?\s*([\d.,]+)\s+en\s+(.+?)\s+con\s+tu\s+tarjeta\s+BBVA\s+\*(\d{3,6})""",
+        """realizaste\s+una\s+compra\s+por\s+\$?\s*([\d.,]+)\s+en\s+(.+?)\s+con\s+tu\s+tarjeta\s+BBVA\s+\*(\d{3,})""",
         RegexOption.IGNORE_CASE
     )
     private val purchaseRx = Regex(

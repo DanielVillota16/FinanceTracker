@@ -24,21 +24,21 @@ class BancolombiaParser : TransactionParser {
     private val purchaseRx =
         Regex("""compraste\s+\$?\s*([\d.,]+)\s+en\s+(.+?)\s+con tu\s+(.+?)(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
     private val transferOutRx =
-        Regex("""transferiste\s+\$?\s*([\d.,]+)\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,6})(.*)""", RegexOption.IGNORE_CASE)
+        Regex("""transferiste\s+\$?\s*([\d.,]+)\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,})(.*)""", RegexOption.IGNORE_CASE)
     /** Real shape: "Pagaste $975,500.00 a Banco Davivienda S A Zona Pa desde tu producto 8494 ..." */
     private val transferPayRx =
-        Regex("""pagaste\s+\$?\s*([\d.,]+)\s+a\s+(.+?)\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,6})""", RegexOption.IGNORE_CASE)
+        Regex("""pagaste\s+\$?\s*([\d.,]+)\s+a\s+(.+?)\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,})""", RegexOption.IGNORE_CASE)
     private val brebRx =
         Regex("""transferiste\s+\$?\s*([\d.,]+)\s+a\s+la\s+llave\s+(\S+)(.*)""", RegexOption.IGNORE_CASE)
     private val destinationAccountRx =
-        Regex("""a\s+la\s+cuenta\s+\*(\d{3,6})""", RegexOption.IGNORE_CASE)
+        Regex("""a\s+la\s+cuenta\s+\*(\d{3,})""", RegexOption.IGNORE_CASE)
     private val llaveRx =
         Regex("""a\s+la\s+llave\s+(\S+)""", RegexOption.IGNORE_CASE)
     private val qrRx =
         Regex("""pagaste\s+\$?\s*([\d.,]+)\s+por\s+c[oó]digo\s+qr(?:\s+en\s+(.+?))?(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
     /** Real shape: "pagaste $7,500.00 por codigo QR desde tu cuenta *8494 a la llave 0092874162 ..." */
     private val qrLlaveRx =
-        Regex("""pagaste\s+\$?\s*([\d.,]+)\s+por\s+c[oó]digo\s+qr\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,6})\s+a la llave\s+(\S+)""", RegexOption.IGNORE_CASE)
+        Regex("""pagaste\s+\$?\s*([\d.,]+)\s+por\s+c[oó]digo\s+qr\s+desde tu (?:cuenta|producto)\s+\*?(\d{3,})\s+a la llave\s+(\S+)""", RegexOption.IGNORE_CASE)
     private val atmRx =
         Regex("""retiraste\s+\$?\s*([\d.,]+)\s+en\s+(\S+)(.*)""", RegexOption.IGNORE_CASE)
     private val billRx =

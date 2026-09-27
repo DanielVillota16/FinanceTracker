@@ -60,6 +60,25 @@ class BancolombiaParserTest {
     }
 
     @Test
+    fun `real short-year transfer with long destination parses fully`() {
+        // Verbatim production SMS: 2-digit year plus a 10-digit destination.
+        // Previously produced "No parseable date/time in message".
+        val result = parser.parse(
+            "Bancolombia: Transferiste \$4,500.00 desde tu cuenta *8494 a la cuenta " +
+                "*3002503463 el 22/09/26 a las 16:33. ¿Dudas? Llamanos al 018000931987. Estamos cerca."
+        )
+        assertNotNull(result)
+        assertEquals(4_500L, result!!.amountPesos)
+        assertEquals(Direction.OUTGOING, result.direction)
+        assertEquals(TransactionKind.UNKNOWN, result.transactionKind)
+        assertEquals(listOf(TransactionKind.TRANSFER, TransactionKind.EXPENSE), result.possibleKinds)
+        assertEquals("8494", result.sourceAccountHint?.lastDigits)
+        assertEquals("3002503463", result.destinationAccountHint?.lastDigits)
+        assertEquals(millis(2026, 9, 22, 16, 33), result.timestampMillis)
+        assertTrue(result.warnings.none { it.contains("No parseable date/time") })
+    }
+
+    @Test
     fun `real pay-to-bank transfer parses as ambiguous with counterparty`() {
         // Verbatim production SMS: destination bank named in the text.
         val result = parser.parse(

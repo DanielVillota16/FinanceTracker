@@ -38,7 +38,7 @@ class GoogleWalletParser : NotificationParser {
         RegexOption.IGNORE_CASE
     )
     private val cardHintRx = Regex(
-        """$maskChars{2,}\s*(\d{4})|terminad[ao]\s+en\s+(\d{4})|\*(\d{3,6})"""
+        """$maskChars{2,}\s*(\d{4})|terminad[ao]\s+en\s+(\d{4})|\*(\d{3,})"""
     )
 
     override fun matchesPackage(packageName: String): Boolean =
