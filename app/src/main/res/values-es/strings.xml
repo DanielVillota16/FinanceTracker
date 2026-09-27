@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared actions -->
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_dismiss">Descartar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_add">Añadir</string>
+    <string name="action_ok">OK</string>
+    <string name="action_clear">Limpiar</string>
+    <string name="action_save_changes">Guardar cambios</string>
+    <string name="action_add_transaction">Añadir transacción</string>
+    <string name="action_view_pending">Ver pendientes</string>
+    <string name="action_sign_in">Iniciar sesión</string>
+    <string name="action_create_account">Crear cuenta</string>
+    <string name="action_sign_out">Cerrar sesión</string>
+    <string name="action_sync_now">Sincronizar ahora</string>
+    <string name="action_ingest">Probar</string>
+    <string name="action_refresh">Actualizar</string>
+    <string name="action_grant_sms">Permitir acceso a SMS</string>
+    <string name="action_system_settings">Ajustes del sistema</string>
+    <string name="action_back_to_start">Volver al inicio</string>
+    <string name="action_select">Seleccionar</string>
+
+    <!-- Content descriptions -->
+    <string name="desc_add_transaction">Añadir transacción</string>
+    <string name="desc_add_account">Añadir cuenta</string>
+    <string name="desc_delete_account">Eliminar %1$s</string>
+    <string name="desc_delete_tag">Eliminar %1$s</string>
+    <string name="desc_remove_sender">Quitar %1$s</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_tab_home">Inicio</string>
+    <string name="nav_tab_pending">Pendientes</string>
+    <string name="nav_tab_add">Añadir</string>
+    <string name="nav_tab_settings">Ajustes</string>
+
+    <!-- Home / transactions list -->
+    <string name="search_label">Buscar</string>
+    <string name="filter_label_type">Tipo</string>
+    <string name="filter_label_period">Período</string>
+    <string name="filter_label_tags">Etiquetas</string>
+    <string name="filter_type_all">Todo</string>
+    <string name="filter_type_expense">Gasto</string>
+    <string name="filter_type_income">Ingreso</string>
+    <string name="filter_type_transfer">Transferencia</string>
+    <string name="filter_period_all">Todo el historial</string>
+    <string name="filter_period_today">Hoy</string>
+    <string name="filter_period_7days">Últimos 7 días</string>
+    <string name="filter_period_30days">Últimos 30 días</string>
+    <string name="filter_period_month">Este mes</string>
+    <string name="home_empty">Aún no hay transacciones. Toca + para registrar una.</string>
+    <string name="totals_income">Ingresos</string>
+    <string name="totals_expenses">Gastos</string>
+    <string name="totals_net">Neto</string>
+
+    <!-- Pending review -->
+    <string name="pending_title">Revisión pendiente</string>
+    <plurals name="pending_count">
+        <item quantity="one">%d candidato esperando confirmación</item>
+        <item quantity="other">%d candidatos esperando confirmación</item>
+    </plurals>
+    <string name="pending_selected">%d seleccionados</string>
+    <string name="pending_empty">No hay nada que revisar. Los nuevos mensajes financieros aparecerán aquí.</string>
+    <string name="pending_dismiss_title">¿Descartar este candidato?</string>
+    <string name="pending_dismiss_text">La evidencia original se conserva; solo sale de la cola de revisión.</string>
+    <string name="pending_possible">Posible</string>
+    <string name="pending_amount_unknown">Monto desconocido</string>
+    <string name="pending_also_reported">También reportado como: %1$s</string>
+    <string name="pending_date_unknown">Fecha desconocida</string>
+    <string name="pending_ref">Ref.: %1$s</string>
+    <string name="pending_chip_transfer">transferencia</string>
+    <plurals name="pending_sources_correlated">
+        <item quantity="one">%d fuente · correlacionada</item>
+        <item quantity="other">%d fuentes · correlacionadas</item>
+    </plurals>
+    <string name="pending_conf_high">Confianza alta</string>
+    <string name="pending_conf_medium">Confianza media</string>
+    <string name="pending_conf_low">Confianza baja</string>
+    <string name="pending_show_sources">Ver fuentes (%d)</string>
+    <string name="pending_hide_sources">Ocultar fuentes</string>
+    <plurals name="pending_bulk_confirmed">
+        <item quantity="one">%d confirmado</item>
+        <item quantity="other">%d confirmados</item>
+    </plurals>
+    <plurals name="pending_bulk_needs_review">
+        <item quantity="one">%d requiere revisión individual</item>
+        <item quantity="other">%d requieren revisión individual</item>
+    </plurals>
+    <plurals name="pending_bulk_failed">
+        <item quantity="one">%d falló</item>
+        <item quantity="other">%d fallaron</item>
+    </plurals>
+    <plurals name="pending_bulk_dismissed">
+        <item quantity="one">%d descartado (evidencia conservada)</item>
+        <item quantity="other">%d descartados (evidencia conservada)</item>
+    </plurals>
+
+    <!-- Add / edit transaction -->
+    <string name="add_title_edit">Editar transacción</string>
+    <string name="add_title_add">Añadir transacción</string>
+    <string name="add_amount_label">Monto (COP)</string>
+    <string name="add_account_from">Cuenta origen</string>
+    <string name="add_account_to">Cuenta destino</string>
+    <string name="add_account_single">Cuenta</string>
+    <string name="add_counterparty_expense">Pagado a (contraparte)</string>
+    <string name="add_counterparty_income">Recibido de (contraparte)</string>
+    <string name="add_description">Descripción</string>
+    <string name="add_tags_title">Etiquetas</string>
+    <string name="add_tags_new">Nuevas etiquetas (separadas por comas)</string>
+    <string name="add_delete_title">¿Eliminar la transacción?</string>
+    <string name="add_delete_text">Esto no se puede deshacer.</string>
+    <string name="add_error_amount">Ingresa un monto válido</string>
+    <string name="add_error_accounts_both">Selecciona ambas cuentas</string>
+    <string name="add_error_accounts_differ">Las cuentas deben ser diferentes</string>
+    <string name="add_error_account_required">Selecciona una cuenta</string>
+    <string name="add_warn_unmatched_one">No se pudo asociar %1$s a tus cuentas; elige una.</string>
+    <string name="add_warn_unmatched_many">No se pudo asociar %1$s a tus cuentas; elígelas.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_accounts_title">Cuentas</string>
+    <string name="settings_tags_title">Etiquetas</string>
+    <string name="settings_tags_empty">Aún no hay etiquetas. Se crean desde el formulario de añadir/editar.</string>
+    <string name="settings_about_title">Acerca de</string>
+    <string name="settings_about_text">FinanceTracker · app privada · funciona sin conexión.</string>
+    <string name="settings_lang_title">Idioma</string>
+    <string name="settings_lang_system">Predeterminado del sistema</string>
+    <string name="settings_lang_english">English</string>
+    <string name="settings_lang_spanish">Español</string>
+
+    <!-- Settings: SMS sources -->
+    <string name="settings_sms_title">Fuentes SMS</string>
+    <string name="settings_sms_status_full">Acceso a SMS permitido — los nuevos mensajes bancarios se detectan automáticamente.</string>
+    <string name="settings_sms_status_live_only">La importación histórica funciona, pero la detección en vivo está apagada. Permite el permiso de recepción para que los mensajes nuevos lleguen automáticamente.</string>
+    <string name="settings_sms_status_grant">Permite el acceso a SMS para detectar mensajes bancarios y habilitar la importación.</string>
+    <string name="settings_sms_explainer">Solo se procesan mensajes de remitentes bancarios reconocidos; todo lo demás se ignora antes de crear ningún registro.</string>
+    <string name="settings_import_title">Importación histórica (se puede repetir; los duplicados se omiten)</string>
+    <string name="settings_import_7d">7 días</string>
+    <string name="settings_import_30d">30 días</string>
+    <string name="settings_import_90d">90 días</string>
+    <string name="settings_import_all">Todo</string>
+    <string name="settings_import_running">Importando…</string>
+    <string name="settings_import_summary">Revisados %1$d · %2$d nuevos · %3$d duplicados · %4$d no soportados · %5$d de otros remitentes</string>
+
+    <!-- Settings: auth -->
+    <string name="settings_auth_title">Copia de seguridad remota (Supabase)</string>
+    <string name="settings_auth_unconfigured">Sincronización no configurada en esta compilación (sin URL/clave de Supabase). La app funciona totalmente sin conexión.</string>
+    <string name="settings_auth_signed_in">Sesión iniciada como %1$s.</string>
+    <string name="settings_auth_user">usuario</string>
+    <string name="settings_auth_signed_out">Inicia sesión para activar la copia de seguridad cifrada de transacciones, cuentas y etiquetas.</string>
+    <string name="settings_auth_email">Correo electrónico</string>
+    <string name="settings_auth_password">Contraseña</string>
+
+    <!-- Settings: sync -->
+    <string name="settings_sync_title">Sincronización</string>
+    <string name="settings_sync_idle">Aún no se ha sincronizado en este dispositivo.</string>
+    <string name="settings_sync_not_configured">Sincronización no configurada en esta compilación.</string>
+    <string name="settings_sync_signed_out">Inicia sesión para sincronizar.</string>
+    <string name="settings_sync_expired">Tu sesión expiró. Cierra sesión e inicia de nuevo, luego sincroniza.</string>
+    <string name="settings_sync_syncing">Sincronizando…</string>
+    <string name="settings_sync_success">Última sincronización: %1$d enviados · %2$d recibidos</string>
+    <string name="settings_sync_success_errors"> · %1$d errores (se reintentará)</string>
+    <string name="settings_sync_success_clean"> · sin errores</string>
+    <string name="settings_sync_error">Error de sincronización: %1$s — tus datos locales están intactos.</string>
+    <string name="settings_sync_explainer">Solo se sincronizan transacciones, cuentas y etiquetas. Los mensajes originales nunca salen de este dispositivo.</string>
+    <string name="settings_sync_first_error">Primer error: %1$s</string>
+
+    <!-- Settings: extra senders -->
+    <string name="settings_extra_title">Remitentes SMS adicionales</string>
+    <string name="settings_extra_explainer">Los remitentes bancarios reconocidos funcionan sin configurar nada. Agrega más aquí (ID de remitente exacto como aparece en tu app de mensajes) — con el mismo manejo restrictivo, guardado solo en este dispositivo.</string>
+    <string name="settings_extra_sender_id">ID de remitente</string>
+
+    <!-- Settings: danger zone -->
+    <string name="settings_danger_title">Zona de peligro</string>
+    <string name="settings_danger_subtitle">Elimina todos los datos locales y empieza de nuevo.</string>
+    <string name="settings_danger_button">Restablecer datos locales…</string>
+    <string name="settings_reset_title">¿Restablecer todos los datos locales?</string>
+    <string name="settings_reset_done_remote">Datos locales y copia remota eliminados. Inicia sesión de nuevo para empezar de cero.</string>
+    <string name="settings_reset_done_local">Datos locales eliminados. Para restaurar desde la copia: inicia sesión, sincroniza PRIMERO y luego trabaja la cola de revisión.</string>
+    <string name="settings_reset_working">Restableciendo…</string>
+    <string name="settings_reset_counts">Esto elimina permanentemente %1$d transacciones, %2$d eventos de origen, %3$d candidatos pendientes, %4$d etiquetas</string>
+    <string name="settings_reset_counts_fallback">todos los registros locales</string>
+    <string name="settings_reset_suffix">restablece las cuentas a sus valores iniciales y cierra tu sesión. Los remitentes SMS adicionales se conservan.</string>
+    <string name="settings_reset_check_remote">También eliminar mi copia de seguridad remota</string>
+    <string name="settings_reset_remote_warning">La copia remota se conserva. Las transacciones que vuelvas a sincronizar aparecerán duplicadas — elimínala ahora o no sincronices.</string>
+    <string name="settings_reset_not_signed_in">Sin sesión iniciada: solo se eliminarán los datos locales.</string>
+    <string name="settings_reset_phrase_label">Escribe %1$s para confirmar</string>
+    <string name="settings_reset_phrase_value">eliminar mis datos</string>
+
+    <!-- Settings: test ingestion -->
+    <string name="settings_test_title">Probar importación</string>
+    <string name="settings_test_explainer">Pega un SMS bancario para pasarlo por el proceso real de importación.</string>
+    <string name="settings_test_sender">Remitente</string>
+    <string name="settings_test_message">Mensaje</string>
+    <string name="settings_test_blank">Ingresa un remitente y un mensaje.</string>
+    <string name="settings_test_queued">En cola para revisión (#%d).</string>
+    <string name="settings_test_duplicate">Duplicado — ya importado (sin elemento nuevo).</string>
+    <string name="settings_test_unsupported">Remitente no reconocido; guardado como no soportado.</string>
+
+    <!-- Settings: notifications -->
+    <string name="settings_notif_title">Fuentes de notificaciones</string>
+    <string name="settings_notif_on">Lector activado — monitoreando notificaciones financieras.</string>
+    <string name="settings_notif_off">Lector desactivado — activa el acceso a notificaciones para detectar pagos.</string>
+
+    <!-- Settings: add account -->
+    <string name="settings_account_add_title">Añadir cuenta</string>
+    <string name="settings_account_name">Nombre</string>
+    <string name="settings_account_institution">Entidad</string>
+    <string name="settings_account_suffix">Últimos dígitos (opcional)</string>
+</resources>
