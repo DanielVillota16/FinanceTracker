@@ -32,6 +32,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import doug.financetracker.R
 import doug.financetracker.domain.model.TransactionType
 import doug.financetracker.ui.appContainer
 import doug.financetracker.ui.vmFactory
@@ -94,7 +96,7 @@ fun AddTransactionScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (s.isEditMode) "Edit transaction" else "Add transaction",
+            text = if (s.isEditMode) stringResource(R.string.add_title_edit) else stringResource(R.string.add_title_add),
             style = MaterialTheme.typography.headlineSmall
         )
 
@@ -107,9 +109,9 @@ fun AddTransactionScreen(
                     label = {
                         Text(
                             when (type) {
-                                TransactionType.EXPENSE -> "Expense"
-                                TransactionType.INCOME -> "Income"
-                                TransactionType.TRANSFER -> "Transfer"
+                                TransactionType.EXPENSE -> stringResource(R.string.filter_type_expense)
+                                TransactionType.INCOME -> stringResource(R.string.filter_type_income)
+                                TransactionType.TRANSFER -> stringResource(R.string.filter_type_transfer)
                             }
                         )
                     }
@@ -120,7 +122,7 @@ fun AddTransactionScreen(
         OutlinedTextField(
             value = s.amountText,
             onValueChange = vm::onAmountChange,
-            label = { Text("Amount (COP)") },
+            label = { Text(stringResource(R.string.add_amount_label)) },
             prefix = { Text("$") },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
@@ -152,20 +154,20 @@ fun AddTransactionScreen(
 
         if (s.type == TransactionType.TRANSFER) {
             AccountDropdown(
-                label = "From account",
+                label = stringResource(R.string.add_account_from),
                 accounts = s.accounts,
                 selectedId = s.sourceAccountId,
                 onSelect = vm::onSourceAccountChange
             )
             AccountDropdown(
-                label = "To account",
+                label = stringResource(R.string.add_account_to),
                 accounts = s.accounts,
                 selectedId = s.destinationAccountId,
                 onSelect = vm::onDestinationAccountChange
             )
         } else {
             AccountDropdown(
-                label = "Account",
+                label = stringResource(R.string.add_account_single),
                 accounts = s.accounts,
                 selectedId = if (s.type == TransactionType.EXPENSE) s.sourceAccountId else s.destinationAccountId,
                 onSelect = {
@@ -183,7 +185,7 @@ fun AddTransactionScreen(
             OutlinedTextField(
                 value = s.counterparty,
                 onValueChange = vm::onCounterpartyChange,
-                label = { Text(if (s.type == TransactionType.EXPENSE) "Paid to (counterparty)" else "Received from (counterparty)") },
+                label = { Text(if (s.type == TransactionType.EXPENSE) stringResource(R.string.add_counterparty_expense) else stringResource(R.string.add_counterparty_income)) },
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next),
                 keyboardActions = nextAction,
                 singleLine = true,
@@ -193,14 +195,14 @@ fun AddTransactionScreen(
         OutlinedTextField(
             value = s.description,
             onValueChange = vm::onDescriptionChange,
-            label = { Text("Description") },
+            label = { Text(stringResource(R.string.add_description)) },
             keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next),
             keyboardActions = nextAction,
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text("Tags", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.add_tags_title), style = MaterialTheme.typography.labelLarge)
         if (s.existingTags.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -218,7 +220,7 @@ fun AddTransactionScreen(
         OutlinedTextField(
             value = s.tagText,
             onValueChange = vm::onTagTextChange,
-            label = { Text("New tags (comma separated)") },
+            label = { Text(stringResource(R.string.add_tags_new)) },
             keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                 onDone = { focusManager.clearFocus() }
@@ -233,13 +235,13 @@ fun AddTransactionScreen(
             onClick = vm::save,
             enabled = !s.isSaving,
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (s.isEditMode) "Save changes" else "Add transaction") }
+        ) { Text(if (s.isEditMode) stringResource(R.string.action_save_changes) else stringResource(R.string.action_add_transaction)) }
 
         if (s.isEditMode) {
             OutlinedButton(
                 onClick = { showDeleteConfirm = true },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            ) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
         }
         Spacer(modifier = Modifier.height(32.dp))
     }
@@ -252,10 +254,10 @@ fun AddTransactionScreen(
                 TextButton(onClick = {
                     dateState.selectedDateMillis?.let(vm::onDateChange)
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         ) { DatePicker(state = dateState) }
     }
@@ -268,10 +270,10 @@ fun AddTransactionScreen(
                 TextButton(onClick = {
                     vm.onTimeChange(timeState.hour, timeState.minute)
                     showTimePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.action_cancel)) }
             },
             text = { TimePicker(state = timeState) }
         )
@@ -284,13 +286,13 @@ fun AddTransactionScreen(
                 TextButton(onClick = {
                     showDeleteConfirm = false
                     vm.delete()
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
             },
-            title = { Text("Delete transaction?") },
-            text = { Text("This cannot be undone.") }
+            title = { Text(stringResource(R.string.add_delete_title)) },
+            text = { Text(stringResource(R.string.add_delete_text)) }
         )
     }
 }

@@ -2,7 +2,9 @@ package doug.financetracker
 
 import android.app.Application
 import doug.financetracker.data.local.database.FinanceDatabase
+import doug.financetracker.data.local.preferences.AppSettings
 import doug.financetracker.data.local.preferences.SmsSenderSettings
+import doug.financetracker.data.local.preferences.applyStoredAppLanguage
 import doug.financetracker.data.remote.supabase.AuthRepository
 import doug.financetracker.data.remote.supabase.ResetManager
 import doug.financetracker.data.remote.supabase.SupabaseProvider
@@ -27,6 +29,7 @@ class FinanceTrackerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        applyStoredAppLanguage(this, container.appSettings)
     }
 }
 
@@ -49,6 +52,7 @@ class AppContainer(app: Application) {
     val syncEngine = SyncEngine(db, supabaseProvider, authRepository)
     val resetManager = ResetManager(db, supabaseProvider, authRepository)
     val smsSenderSettings = SmsSenderSettings.create(app)
+    val appSettings = AppSettings.create(app)
 
     val observeTransactionDetails = ObserveTransactionDetails(transactionRepository)
     val createTransaction = CreateTransaction(transactionRepository)

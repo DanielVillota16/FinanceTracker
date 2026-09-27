@@ -35,7 +35,8 @@ class SettingsViewModel(
     private val auth: doug.financetracker.data.remote.supabase.AuthRepository,
     private val sync: doug.financetracker.data.remote.supabase.SyncEngine,
     private val senders: doug.financetracker.data.local.preferences.SmsSenderSettings,
-    private val reset: doug.financetracker.data.remote.supabase.ResetManager
+    private val reset: doug.financetracker.data.remote.supabase.ResetManager,
+    private val appSettings: doug.financetracker.data.local.preferences.AppSettings
 ) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(
@@ -225,6 +226,23 @@ class SettingsViewModel(
 
     fun syncNow() {
         viewModelScope.launch { sync.syncNow() }
+    }
+
+    // App language ----------------------------------------------------------
+
+    val appLanguage: StateFlow<doug.financetracker.data.local.preferences.AppSettings.AppLanguage> =
+        appSettings.observeLanguage()
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                doug.financetracker.data.local.preferences.AppSettings.AppLanguage.SYSTEM
+            )
+
+    fun setAppLanguage(language: doug.financetracker.data.local.preferences.AppSettings.AppLanguage) {
+        viewModelScope.launch {
+            appSettings.setLanguage(language)
+            doug.financetracker.data.local.preferences.applyAppLanguage(app, language)
+        }
     }
 
     // Danger-zone reset ------------------------------------------------------

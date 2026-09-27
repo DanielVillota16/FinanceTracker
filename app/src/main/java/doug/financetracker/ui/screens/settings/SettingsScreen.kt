@@ -24,6 +24,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,10 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import doug.financetracker.FinanceTrackerApp
+import doug.financetracker.R
 import doug.financetracker.domain.model.Account
 import doug.financetracker.service.notification.MonitoredPackages
 import doug.financetracker.service.notification.NotificationAccess
@@ -58,7 +63,7 @@ fun SettingsScreen(
         factory = vmFactory {
             val c = appContainer(context)
             val app = context.applicationContext as FinanceTrackerApp
-            SettingsViewModel(app, c.accountRepository, c.tagRepository, c.ingestSourceMessage, c.authRepository, c.syncEngine, c.smsSenderSettings, c.resetManager)
+            SettingsViewModel(app, c.accountRepository, c.tagRepository, c.ingestSourceMessage, c.authRepository, c.syncEngine, c.smsSenderSettings, c.resetManager, c.appSettings)
         }
     )
     val state by vm.state.collectAsStateWithLifecycle()
@@ -74,6 +79,7 @@ fun SettingsScreen(
     val extraSenders by vm.extraSenders.collectAsStateWithLifecycle()
     val resetCounts by vm.resetCounts.collectAsStateWithLifecycle()
     val resetState by vm.resetState.collectAsStateWithLifecycle()
+    val appLanguage by vm.appLanguage.collectAsStateWithLifecycle()
     var showAddAccount by remember { mutableStateOf(false) }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
@@ -106,7 +112,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Settings", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
         }
         item {
             Row(
@@ -114,9 +120,9 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Accounts", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.settings_accounts_title), style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = { showAddAccount = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Add account")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.desc_add_account))
                 }
             }
         }
@@ -136,17 +142,17 @@ fun SettingsScreen(
                         )
                     }
                     IconButton(onClick = { vm.deleteAccount(account) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete ${account.name}")
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.desc_delete_account, account.name))
                     }
                 }
             }
         }
         item {
-            Text("Tags", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.filter_label_tags), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(4.dp))
             if (state.tags.isEmpty()) {
                 Text(
-                    "No tags yet. Tags are created from the add/edit form.",
+                    stringResource(R.string.settings_tags_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -163,7 +169,7 @@ fun SettingsScreen(
                                 IconButton(onClick = { vm.deleteTag(tag) }) {
                                     Icon(
                                         Icons.Filled.Delete,
-                                        contentDescription = "Delete ${tag.name}"
+                                        contentDescription = stringResource(R.string.desc_delete_tag, tag.name)
                                     )
                                 }
                             }
@@ -173,10 +179,9 @@ fun SettingsScreen(
             }
         }
         item {
-            Text("About", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_about_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "FinanceTracker · private build · offline-first. " +
-                    "SMS and sync features arrive in later phases.",
+                stringResource(R.string.settings_about_text),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -234,6 +239,15 @@ fun SettingsScreen(
             }
         }
         item {
+            LanguageCard(
+                current = appLanguage,
+                onSelect = { language ->
+                    vm.setAppLanguage(language)
+                    (context as? android.app.Activity)?.recreate()
+                }
+            )
+        }
+        item {
             DangerZoneCard(
                 counts = resetCounts,
                 resetState = resetState,
@@ -281,14 +295,13 @@ private fun SmsSourcesCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("SMS sources", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_sms_title), style = MaterialTheme.typography.titleMedium)
             val statusText = when {
                 granted && liveGranted ->
-                    "SMS access granted — new bank messages are detected automatically."
+                    stringResource(R.string.settings_sms_status_full)
                 granted ->
-                    "Historical import works, but live detection is off. Grant the " +
-                        "receive permission so new messages arrive automatically."
-                else -> "Grant SMS access to detect bank messages and enable import."
+                    stringResource(R.string.settings_sms_status_live_only)
+                else -> stringResource(R.string.settings_sms_status_grant)
             }
             Text(
                 statusText,
@@ -297,15 +310,14 @@ private fun SmsSourcesCard(
                 else MaterialTheme.colorScheme.error
             )
             Text(
-                "Only messages from recognized bank senders are processed; " +
-                    "everything else is ignored before any record exists.",
+                stringResource(R.string.settings_sms_explainer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (!granted || !liveGranted) {
-                TextButton(onClick = onGrant) { Text("Grant SMS access") }
+                TextButton(onClick = onGrant) { Text(stringResource(R.string.action_grant_sms)) }
             }
-            Text("Historical import (safe to re-run — duplicates are skipped)", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.settings_import_title), style = MaterialTheme.typography.labelLarge)
             val running = importState == SettingsViewModel.SmsImportState.Running
             // FlowRow: same Easy-Mode overflow guard as the review buttons.
             FlowRow(
@@ -315,36 +327,34 @@ private fun SmsSourcesCard(
                 TextButton(
                     enabled = granted && !running,
                     onClick = { onImport(7L) }
-                ) { Text("7 days") }
+                ) { Text(stringResource(R.string.settings_import_7d)) }
                 TextButton(
                     enabled = granted && !running,
                     onClick = { onImport(30L) }
-                ) { Text("30 days") }
+                ) { Text(stringResource(R.string.settings_import_30d)) }
                 TextButton(
                     enabled = granted && !running,
                     onClick = { onImport(90L) }
-                ) { Text("90 days") }
+                ) { Text(stringResource(R.string.settings_import_90d)) }
                 TextButton(
                     enabled = granted && !running,
                     onClick = { onImport(null) }
-                ) { Text("All") }
+                ) { Text(stringResource(R.string.settings_import_all)) }
             }
             when (importState) {
                 SettingsViewModel.SmsImportState.Idle -> Unit
                 SettingsViewModel.SmsImportState.Running -> Text(
-                    "Importing…",
+                    stringResource(R.string.settings_import_running),
                     style = MaterialTheme.typography.bodySmall
                 )
                 is SettingsViewModel.SmsImportState.Done -> {
                     val r = importState.result
                     Text(
                         if (r.error != null) r.error
-                        else "Examined ${r.examined} · ${r.created} new · " +
-                            "${r.duplicates} duplicates · ${r.unsupported} unsupported · " +
-                            "${r.skippedSenders} from other senders",
+                        else stringResource(R.string.settings_import_summary, r.examined, r.created, r.duplicates, r.unsupported, r.skippedSenders),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    TextButton(onClick = onOpenPending) { Text("View pending") }
+                    TextButton(onClick = onOpenPending) { Text(stringResource(R.string.action_view_pending)) }
                 }
             }
         }
@@ -370,19 +380,18 @@ private fun SupabaseAuthCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Remote backup (Supabase)", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_auth_title), style = MaterialTheme.typography.titleMedium)
             if (!configured) {
                 Text(
-                    "Sync is not configured on this build (no Supabase URL/key). " +
-                        "The app works fully offline.",
+                    stringResource(R.string.settings_auth_unconfigured),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 return@Column
             }
             Text(
-                if (signedIn) "Signed in as ${sessionEmail ?: "user"}."
-                else "Sign in to enable encrypted remote backup of transactions, accounts and tags.",
+                if (signedIn) stringResource(R.string.settings_auth_signed_in, sessionEmail ?: stringResource(R.string.settings_auth_user))
+                else stringResource(R.string.settings_auth_signed_out),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (signedIn) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -391,14 +400,14 @@ private fun SupabaseAuthCard(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it; onClearError() },
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.settings_auth_email)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; onClearError() },
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.settings_auth_password)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -409,17 +418,17 @@ private fun SupabaseAuthCard(
                     TextButton(
                         enabled = !busy && email.isNotBlank() && password.isNotBlank(),
                         onClick = { onSignIn(email, password) }
-                    ) { Text("Sign in") }
+                    ) { Text(stringResource(R.string.action_sign_in)) }
                     TextButton(
                         enabled = !busy && email.isNotBlank() && password.isNotBlank(),
                         onClick = { onSignUp(email, password) }
-                    ) { Text("Create account") }
+                    ) { Text(stringResource(R.string.action_create_account)) }
                 }
             } else {
                 error?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
-                TextButton(enabled = !busy, onClick = onSignOut) { Text("Sign out") }
+                TextButton(enabled = !busy, onClick = onSignOut) { Text(stringResource(R.string.action_sign_out)) }
             }
         }
     }
@@ -435,23 +444,24 @@ private fun SyncCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Backup sync", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_sync_title), style = MaterialTheme.typography.titleMedium)
             val message = when (status) {
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.Idle ->
-                    "Sync has not run yet on this device."
+                    stringResource(R.string.settings_sync_idle)
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.NotConfigured ->
-                    "Sync is not configured on this build."
+                    stringResource(R.string.settings_sync_not_configured)
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.SignedOut ->
-                    "Sign in to sync."
+                    stringResource(R.string.settings_sync_signed_out)
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.SessionExpired ->
-                    "Your sign-in expired. Sign out and sign back in, then sync again."
+                    stringResource(R.string.settings_sync_expired)
                 doug.financetracker.data.remote.supabase.SyncEngine.Status.Syncing ->
-                    "Syncing…"
+                    stringResource(R.string.settings_sync_syncing)
                 is doug.financetracker.data.remote.supabase.SyncEngine.Status.Success ->
-                    "Last sync: ${status.pushed} pushed · ${status.pulled} pulled" +
-                        if (status.errors > 0) " · ${status.errors} errors (will retry)" else " · no errors"
+                    stringResource(R.string.settings_sync_success, status.pushed, status.pulled) +
+                        if (status.errors > 0) stringResource(R.string.settings_sync_success_errors, status.errors)
+                        else stringResource(R.string.settings_sync_success_clean)
                 is doug.financetracker.data.remote.supabase.SyncEngine.Status.Error ->
-                    "Sync failed: ${status.message} — local data is untouched."
+                    stringResource(R.string.settings_sync_error, status.message)
             }
             Text(
                 message,
@@ -463,8 +473,7 @@ private fun SyncCard(
                 }
             )
             Text(
-                "Only transactions, accounts and tags sync. " +
-                    "Source messages never leave this device.",
+                stringResource(R.string.settings_sync_explainer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -475,7 +484,7 @@ private fun SyncCard(
                 Text(
                     // Trimmed: raw failures can embed the full request
                     // (headers, JWT). Enough to diagnose, nothing to leak.
-                    "First error: ${firstError.take(300)}",
+                    stringResource(R.string.settings_sync_first_error, firstError.take(300)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -483,7 +492,7 @@ private fun SyncCard(
             TextButton(
                 enabled = status != doug.financetracker.data.remote.supabase.SyncEngine.Status.Syncing,
                 onClick = onSyncNow
-            ) { Text("Sync now") }
+            ) { Text(stringResource(R.string.action_sync_now)) }
         }
     }
 }
@@ -500,11 +509,9 @@ private fun ExtraSendersCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Extra SMS senders", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_extra_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Recognized bank senders work out of the box. Add more here " +
-                    "(exact sender ID as shown in your messaging app) — same " +
-                    "fail-closed handling, stored only on this device.",
+                stringResource(R.string.settings_extra_explainer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -516,7 +523,7 @@ private fun ExtraSendersCard(
                 ) {
                     Text(sender, style = MaterialTheme.typography.bodyMedium)
                     IconButton(onClick = { onRemove(sender) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Remove $sender")
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.desc_remove_sender, sender))
                     }
                 }
             }
@@ -527,14 +534,52 @@ private fun ExtraSendersCard(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    label = { Text("Sender ID") },
+                    label = { Text(stringResource(R.string.settings_extra_sender_id)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(
                     enabled = draft.isNotBlank(),
                     onClick = { onAdd(draft); draft = "" }
-                ) { Text("Add") }
+                ) { Text(stringResource(R.string.action_add)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageCard(
+    current: doug.financetracker.data.local.preferences.AppSettings.AppLanguage,
+    onSelect: (doug.financetracker.data.local.preferences.AppSettings.AppLanguage) -> Unit
+) {
+    val options = listOf(
+        doug.financetracker.data.local.preferences.AppSettings.AppLanguage.SYSTEM to
+            stringResource(R.string.settings_lang_system),
+        doug.financetracker.data.local.preferences.AppSettings.AppLanguage.ENGLISH to
+            stringResource(R.string.settings_lang_english),
+        doug.financetracker.data.local.preferences.AppSettings.AppLanguage.SPANISH to
+            stringResource(R.string.settings_lang_spanish)
+    )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(stringResource(R.string.settings_lang_title), style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                options.forEachIndexed { index, (language, label) ->
+                    SegmentedButton(
+                        selected = current == language,
+                        onClick = { onSelect(language) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index,
+                            options.size
+                        ),
+                        label = { Text(label, maxLines = 1) }
+                    )
+                }
             }
         }
     }
@@ -562,9 +607,9 @@ private fun DangerZoneCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Danger zone", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_danger_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Delete all local data and start fresh.",
+                stringResource(R.string.settings_danger_subtitle),
                 style = MaterialTheme.typography.bodySmall
             )
             TextButton(
@@ -573,7 +618,7 @@ private fun DangerZoneCard(
                     onOpen()
                     showDialog = true
                 }
-            ) { Text("Reset local data…", color = MaterialTheme.colorScheme.error) }
+            ) { Text(stringResource(R.string.settings_danger_button), color = MaterialTheme.colorScheme.error) }
         }
     }
 
@@ -611,35 +656,31 @@ private fun ResetDialog(
     val done = resetState as? SettingsViewModel.ResetState.Done
     val failed = resetState as? SettingsViewModel.ResetState.Failed
     val phraseOk =
-        doug.financetracker.data.remote.supabase.ResetManager.isConfirmPhraseValid(phrase)
+        phrase == stringResource(R.string.settings_reset_phrase_value)
 
     AlertDialog(
         onDismissRequest = { if (!working) onClose() },
-        title = { Text("Reset all local data?") },
+        title = { Text(stringResource(R.string.settings_reset_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     done != null -> Text(
-                        if (done.wipedRemote) "Local data and remote backup deleted. " +
-                            "Sign in again to start fresh."
-                        else "Local data deleted. To restore from backup: " +
-                            "sign in, sync FIRST, then work the review queue."
+                        if (done.wipedRemote) stringResource(R.string.settings_reset_done_remote)
+                        else stringResource(R.string.settings_reset_done_local)
                     )
                     working -> {
                         androidx.compose.material3.CircularProgressIndicator()
-                        Text("Resetting…")
+                        Text(stringResource(R.string.settings_reset_working))
                     }
                     else -> {
                         Text(
-                            "This permanently deletes " +
-                                (counts?.let {
-                                    "${it.transactions} transactions, " +
-                                        "${it.sourceEvents} source events, " +
-                                        "${it.candidates} pending candidates, " +
-                                        "${it.tags} tags"
-                                } ?: "all local records") +
-                                ", resets accounts to defaults, and signs you out. " +
-                                "Extra SMS senders are kept."
+                            (counts?.let {
+                                    stringResource(
+                                        R.string.settings_reset_counts,
+                                        it.transactions, it.sourceEvents, it.candidates, it.tags
+                                    )
+                                } ?: stringResource(R.string.settings_reset_counts_fallback)) +
+                                " " + stringResource(R.string.settings_reset_suffix)
                         )
                         if (signedIn) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -648,21 +689,20 @@ private fun ResetDialog(
                                     onCheckedChange = { wipeRemote = it }
                                 )
                                 Text(
-                                    "Also delete my remote backup",
+                                    stringResource(R.string.settings_reset_check_remote),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
                             if (!wipeRemote) {
                                 Text(
-                                    "Remote backup stays. Re-synced transactions will " +
-                                        "appear twice remotely — wipe it now or don't sync.",
+                                    stringResource(R.string.settings_reset_remote_warning),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
                         } else {
                             Text(
-                                "Not signed in: only local data will be deleted.",
+                                stringResource(R.string.settings_reset_not_signed_in),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -672,7 +712,7 @@ private fun ResetDialog(
                         OutlinedTextField(
                             value = phrase,
                             onValueChange = { phrase = it },
-                            label = { Text("Type \"delete my data\" to confirm") },
+                            label = { Text(stringResource(R.string.settings_reset_phrase_label, stringResource(R.string.settings_reset_phrase_value))) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -682,7 +722,7 @@ private fun ResetDialog(
         },
         confirmButton = {
             if (done != null) {
-                TextButton(onClick = onDone) { Text("Back to start") }
+                TextButton(onClick = onDone) { Text(stringResource(R.string.action_back_to_start)) }
             } else {
                 TextButton(
                     enabled = !working && phraseOk,
@@ -712,29 +752,28 @@ private fun IngestTestCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Test ingestion", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_test_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Paste a bank SMS to run it through the real pipeline " +
-                    "(same path Phase 5 SMS delivery will use).",
+                stringResource(R.string.settings_test_explainer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedTextField(
                 value = sender, onValueChange = { sender = it; onClearResult() },
-                label = { Text("Sender") }, singleLine = true,
+                label = { Text(stringResource(R.string.settings_test_sender)) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = message, onValueChange = { message = it; onClearResult() },
-                label = { Text("Message") }, minLines = 3,
+                label = { Text(stringResource(R.string.settings_test_message)) }, minLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
             result?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = { onIngest(sender, message) }) { Text("Ingest") }
-                TextButton(onClick = onOpenPending) { Text("View pending") }
+                TextButton(onClick = { onIngest(sender, message) }) { Text(stringResource(R.string.action_ingest)) }
+                TextButton(onClick = onOpenPending) { Text(stringResource(R.string.action_view_pending)) }
             }
         }
     }
@@ -751,10 +790,10 @@ private fun NotificationSourcesCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Notification sources", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.settings_notif_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                if (enabled) "Listener enabled — monitoring financial notifications."
-                else "Listener disabled — enable notification access to detect payments.",
+                if (enabled) stringResource(R.string.settings_notif_on)
+                else stringResource(R.string.settings_notif_off),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (enabled) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.error
@@ -770,8 +809,8 @@ private fun NotificationSourcesCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onOpenSettings) { Text("System settings") }
-                TextButton(onClick = onRefresh) { Text("Refresh") }
+                TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.action_system_settings)) }
+                TextButton(onClick = onRefresh) { Text(stringResource(R.string.action_refresh)) }
             }
         }
     }
@@ -791,23 +830,23 @@ private fun AddAccountDialog(
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = { onConfirm(name, institution, suffix) }
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.action_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        title = { Text("Add account") },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        title = { Text(stringResource(R.string.settings_account_add_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name, onValueChange = { name = it },
-                    label = { Text("Name") }, singleLine = true
+                    label = { Text(stringResource(R.string.settings_account_name)) }, singleLine = true
                 )
                 OutlinedTextField(
                     value = institution, onValueChange = { institution = it },
-                    label = { Text("Institution") }, singleLine = true
+                    label = { Text(stringResource(R.string.settings_account_institution)) }, singleLine = true
                 )
                 OutlinedTextField(
                     value = suffix, onValueChange = { suffix = it.filter(Char::isDigit).takeLast(4) },
-                    label = { Text("Last digits (optional)") }, singleLine = true
+                    label = { Text(stringResource(R.string.settings_account_suffix)) }, singleLine = true
                 )
             }
         }

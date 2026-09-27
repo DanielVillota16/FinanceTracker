@@ -1,3 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Finance Tracker</string>
+
+    <!-- Shared actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_add">Add</string>
+    <string name="action_ok">OK</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_save_changes">Save changes</string>
+    <string name="action_add_transaction">Add transaction</string>
+    <string name="action_view_pending">View pending</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_create_account">Create account</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_sync_now">Sync now</string>
+    <string name="action_ingest">Ingest</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_grant_sms">Grant SMS access</string>
+    <string name="action_system_settings">System settings</string>
+    <string name="action_back_to_start">Back to start</string>
+    <string name="action_select">Select</string>
+
+    <!-- Content descriptions -->
+    <string name="desc_add_transaction">Add transaction</string>
+    <string name="desc_add_account">Add account</string>
+    <string name="desc_delete_account">Delete %1$s</string>
+    <string name="desc_delete_tag">Delete %1$s</string>
+    <string name="desc_remove_sender">Remove %1$s</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_tab_home">Home</string>
+    <string name="nav_tab_pending">Pending</string>
+    <string name="nav_tab_add">Add</string>
+    <string name="nav_tab_settings">Settings</string>
+
+    <!-- Home / transactions list -->
+    <string name="search_label">Search</string>
+    <string name="filter_label_type">Type</string>
+    <string name="filter_label_period">Period</string>
+    <string name="filter_label_tags">Tags</string>
+    <string name="filter_type_all">All</string>
+    <string name="filter_type_expense">Expense</string>
+    <string name="filter_type_income">Income</string>
+    <string name="filter_type_transfer">Transfer</string>
+    <string name="filter_period_all">All time</string>
+    <string name="filter_period_today">Today</string>
+    <string name="filter_period_7days">Last 7 days</string>
+    <string name="filter_period_30days">Last 30 days</string>
+    <string name="filter_period_month">This month</string>
+    <string name="home_empty">No transactions yet. Tap + to record one.</string>
+    <string name="totals_income">Income</string>
+    <string name="totals_expenses">Expenses</string>
+    <string name="totals_net">Net</string>
+
+    <!-- Pending review -->
+    <string name="pending_title">Pending Review</string>
+    <plurals name="pending_count">
+        <item quantity="one">%d candidate awaiting confirmation</item>
+        <item quantity="other">%d candidates awaiting confirmation</item>
+    </plurals>
+    <string name="pending_selected">%d selected</string>
+    <string name="pending_empty">Nothing to review. New financial messages will appear here.</string>
+    <string name="pending_dismiss_title">Dismiss this candidate?</string>
+    <string name="pending_dismiss_text">All source evidence is kept; it just leaves the review queue.</string>
+    <string name="pending_possible">Possible</string>
+    <string name="pending_amount_unknown">Amount unknown</string>
+    <string name="pending_also_reported">Also reported as: %1$s</string>
+    <string name="pending_date_unknown">Date unknown</string>
+    <string name="pending_ref">Ref: %1$s</string>
+    <string name="pending_chip_transfer">transfer match</string>
+    <plurals name="pending_sources_correlated">
+        <item quantity="one">%d source · correlated</item>
+        <item quantity="other">%d sources · correlated</item>
+    </plurals>
+    <string name="pending_conf_high">High confidence</string>
+    <string name="pending_conf_medium">Medium confidence</string>
+    <string name="pending_conf_low">Low confidence</string>
+    <string name="pending_show_sources">Show sources (%d)</string>
+    <string name="pending_hide_sources">Hide sources</string>
+
+    <!-- Add / edit transaction -->
+    <string name="add_title_edit">Edit transaction</string>
+    <string name="add_title_add">Add transaction</string>
+    <string name="add_amount_label">Amount (COP)</string>
+    <string name="add_account_from">From account</string>
+    <string name="add_account_to">To account</string>
+    <string name="add_account_single">Account</string>
+    <string name="add_counterparty_expense">Paid to (counterparty)</string>
+    <string name="add_counterparty_income">Received from (counterparty)</string>
+    <string name="add_description">Description</string>
+    <string name="add_tags_title">Tags</string>
+    <string name="add_tags_new">New tags (comma separated)</string>
+    <string name="add_delete_title">Delete transaction?</string>
+    <string name="add_delete_text">This cannot be undone.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_accounts_title">Accounts</string>
+    <string name="settings_tags_title">Tags</string>
+    <string name="settings_tags_empty">No tags yet. Tags are created from the add/edit form.</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_text">FinanceTracker · private build · offline-first.</string>
+    <string name="settings_lang_title">Language</string>
+    <string name="settings_lang_system">System default</string>
+    <string name="settings_lang_english">English</string>
+    <string name="settings_lang_spanish">Español</string>
+
+    <!-- Settings: SMS sources -->
+    <string name="settings_sms_title">SMS sources</string>
+    <string name="settings_sms_status_full">SMS access granted — new bank messages are detected automatically.</string>
+    <string name="settings_sms_status_live_only">Historical import works, but live detection is off. Grant the receive permission so new messages arrive automatically.</string>
+    <string name="settings_sms_status_grant">Grant SMS access to detect bank messages and enable import.</string>
+    <string name="settings_sms_explainer">Only messages from recognized bank senders are processed; everything else is ignored before any record exists.</string>
+    <string name="settings_import_title">Historical import (safe to re-run — duplicates are skipped)</string>
+    <string name="settings_import_7d">7 days</string>
+    <string name="settings_import_30d">30 days</string>
+    <string name="settings_import_90d">90 days</string>
+    <string name="settings_import_all">All</string>
+    <string name="settings_import_running">Importing…</string>
+    <string name="settings_import_summary">Examined %1$d · %2$d new · %3$d duplicates · %4$d unsupported · %5$d from other senders</string>
+
+    <!-- Settings: auth -->
+    <string name="settings_auth_title">Remote backup (Supabase)</string>
+    <string name="settings_auth_unconfigured">Sync is not configured on this build (no Supabase URL/key). The app works fully offline.</string>
+    <string name="settings_auth_signed_in">Signed in as %1$s.</string>
+    <string name="settings_auth_user">user</string>
+    <string name="settings_auth_signed_out">Sign in to enable encrypted remote backup of transactions, accounts and tags.</string>
+    <string name="settings_auth_email">Email</string>
+    <string name="settings_auth_password">Password</string>
+
+    <!-- Settings: sync -->
+    <string name="settings_sync_title">Backup sync</string>
+    <string name="settings_sync_idle">Sync has not run yet on this device.</string>
+    <string name="settings_sync_not_configured">Sync is not configured on this build.</string>
+    <string name="settings_sync_signed_out">Sign in to sync.</string>
+    <string name="settings_sync_expired">Your sign-in expired. Sign out and sign back in, then sync again.</string>
+    <string name="settings_sync_syncing">Syncing…</string>
+    <string name="settings_sync_success">Last sync: %1$d pushed · %2$d pulled</string>
+    <string name="settings_sync_success_errors"> · %1$d errors (will retry)</string>
+    <string name="settings_sync_success_clean"> · no errors</string>
+    <string name="settings_sync_error">Sync failed: %1$s — local data is untouched.</string>
+    <string name="settings_sync_explainer">Only transactions, accounts and tags sync. Source messages never leave this device.</string>
+    <string name="settings_sync_first_error">First error: %1$s</string>
+
+    <!-- Settings: extra senders -->
+    <string name="settings_extra_title">Extra SMS senders</string>
+    <string name="settings_extra_explainer">Recognized bank senders work out of the box. Add more here (exact sender ID as shown in your messaging app) — same fail-closed handling, stored only on this device.</string>
+    <string name="settings_extra_sender_id">Sender ID</string>
+
+    <!-- Settings: danger zone -->
+    <string name="settings_danger_title">Danger zone</string>
+    <string name="settings_danger_subtitle">Delete all local data and start fresh.</string>
+    <string name="settings_danger_button">Reset local data…</string>
+    <string name="settings_reset_title">Reset all local data?</string>
+    <string name="settings_reset_done_remote">Local data and remote backup deleted. Sign in again to start fresh.</string>
+    <string name="settings_reset_done_local">Local data deleted. To restore from backup: sign in, sync FIRST, then work the review queue.</string>
+    <string name="settings_reset_working">Resetting…</string>
+    <string name="settings_reset_counts">This permanently deletes %1$d transactions, %2$d source events, %3$d pending candidates, %4$d tags</string>
+    <string name="settings_reset_counts_fallback">all local records</string>
+    <string name="settings_reset_suffix">resets accounts to defaults, and signs you out. Extra SMS senders are kept.</string>
+    <string name="settings_reset_check_remote">Also delete my remote backup</string>
+    <string name="settings_reset_remote_warning">Remote backup stays. Re-synced transactions will appear twice remotely — wipe it now or don\'t sync.</string>
+    <string name="settings_reset_not_signed_in">Not signed in: only local data will be deleted.</string>
+    <string name="settings_reset_phrase_label">Type %1$s to confirm</string>
+    <string name="settings_reset_phrase_value">delete my data</string>
+
+    <!-- Settings: test ingestion -->
+    <string name="settings_test_title">Test ingestion</string>
+    <string name="settings_test_explainer">Paste a bank SMS to run it through the real ingestion pipeline.</string>
+    <string name="settings_test_sender">Sender</string>
+    <string name="settings_test_message">Message</string>
+
+    <!-- Settings: notifications -->
+    <string name="settings_notif_title">Notification sources</string>
+    <string name="settings_notif_on">Listener enabled — monitoring financial notifications.</string>
+    <string name="settings_notif_off">Listener disabled — enable notification access to detect payments.</string>
+
+    <!-- Settings: add account -->
+    <string name="settings_account_add_title">Add account</string>
+    <string name="settings_account_name">Name</string>
+    <string name="settings_account_institution">Institution</string>
+    <string name="settings_account_suffix">Last digits (optional)</string>
 </resources>

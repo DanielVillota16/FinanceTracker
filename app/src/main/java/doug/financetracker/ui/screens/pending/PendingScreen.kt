@@ -34,10 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import doug.financetracker.R
 import doug.financetracker.domain.model.Money
 import doug.financetracker.domain.model.PendingCandidate
 import doug.financetracker.domain.parser.AccountHint
@@ -92,17 +95,25 @@ fun PendingScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Pending Review",
+                    stringResource(R.string.pending_title),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { vm.setSelecting(!selecting) }) {
-                    Text(if (selecting) "Cancel" else "Select", maxLines = 1)
+                    Text(
+                        if (selecting) stringResource(R.string.action_cancel)
+                        else stringResource(R.string.action_select),
+                        maxLines = 1
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "${candidates.size} candidate(s) awaiting confirmation",
+                pluralStringResource(
+                    R.plurals.pending_count,
+                    candidates.size,
+                    candidates.size
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -115,29 +126,29 @@ fun PendingScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "${selected.size} selected",
+                        stringResource(R.string.pending_selected, selected.size),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
                     Button(
                         enabled = selected.isNotEmpty(),
                         onClick = vm::confirmSelected
-                    ) { Text("Confirm") }
+                    ) { Text(stringResource(R.string.action_confirm)) }
                     OutlinedButton(
                         enabled = selected.isNotEmpty(),
                         onClick = vm::dismissSelected
-                    ) { Text("Dismiss") }
+                    ) { Text(stringResource(R.string.action_dismiss)) }
                 }
             }
         }
         if (candidates.isEmpty()) {
-            item {
-                Text(
-                    "Nothing to review. New financial messages will appear here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+                item {
+                    Text(
+                        stringResource(R.string.pending_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
         } else {
             items(candidates, key = { it.id }) { candidate ->
                 val isSelected = candidate.id in selected
@@ -161,15 +172,27 @@ fun PendingScreen(
                 TextButton(onClick = {
                     vm.dismissCandidate(id)
                     dismissTarget = null
-                }) { Text("Dismiss") }
+                }) { Text(stringResource(R.string.action_dismiss)) }
             },
             dismissButton = {
-                TextButton(onClick = { dismissTarget = null }) { Text("Cancel") }
+                TextButton(onClick = { dismissTarget = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
-            title = { Text("Dismiss this candidate?") },
-            text = { Text("All source evidence is kept; it just leaves the review queue.") }
+            title = { Text(stringResource(R.string.pending_dismiss_title)) },
+            text = { Text(stringResource(R.string.pending_dismiss_text)) }
         )
     }
+}
+
+@Composable
+private fun kindLabel(kind: TransactionKind): String = stringResource(kindLabelRes(kind))
+
+private fun kindLabelRes(kind: TransactionKind): Int = when (kind) {
+    TransactionKind.EXPENSE -> R.string.filter_type_expense
+    TransactionKind.INCOME -> R.string.filter_type_income
+    TransactionKind.TRANSFER -> R.string.filter_type_transfer
+    TransactionKind.UNKNOWN -> R.string.filter_type_all
 }
 
 @Composable
@@ -185,20 +208,22 @@ private fun PendingCard(
     val primary = candidate.primary
     val p = primary.parsed
     var showSource by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val isTransfer = candidate.suggestedKind == TransactionKind.TRANSFER
     val title = if (isTransfer) {
-        "Transfer"
+        kindLabel(TransactionKind.TRANSFER)
     } else when (p.transactionKind) {
-        TransactionKind.EXPENSE -> "Expense"
-        TransactionKind.INCOME -> "Income"
-        TransactionKind.TRANSFER -> "Transfer"
+        TransactionKind.EXPENSE -> kindLabel(TransactionKind.EXPENSE)
+        TransactionKind.INCOME -> kindLabel(TransactionKind.INCOME)
+        TransactionKind.TRANSFER -> kindLabel(TransactionKind.TRANSFER)
         TransactionKind.UNKNOWN ->
-            "Possible " + p.possibleKinds.joinToString(" / ") {
-                it.name.lowercase().replaceFirstChar { c -> c.uppercase() }
+            stringResource(R.string.pending_possible) + " " + p.possibleKinds.joinToString(" / ") {
+                context.getString(kindLabelRes(it))
             }
     }
-    val amountText = p.amountPesos?.let { Money.formatCop(it) } ?: "Amount unknown"
+    val amountText = p.amountPesos?.let { Money.formatCop(it) }
+        ?: stringResource(R.string.pending_amount_unknown)
     val extraCounterparties = candidate.counterparties.drop(1)
 
     Card(
@@ -236,7 +261,7 @@ private fun PendingCard(
             }
             extraCounterparties.forEach { cp ->
                 Text(
-                    "Also reported as: $cp",
+                    stringResource(R.string.pending_also_reported, cp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -254,13 +279,14 @@ private fun PendingCard(
                 }
             }
             Text(
-                p.timestampMillis?.let { formatDateTime(it) } ?: "Date unknown",
+                p.timestampMillis?.let { formatDateTime(it) }
+                    ?: stringResource(R.string.pending_date_unknown),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (!p.reference.isNullOrBlank()) {
                 Text(
-                    "Ref: ${p.reference}",
+                    stringResource(R.string.pending_ref, p.reference),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -273,11 +299,22 @@ private fun PendingCard(
             ) {
                 AssistChip(onClick = {}, label = { Text(p.institution) })
                 if (isTransfer) {
-                    AssistChip(onClick = {}, label = { Text("transfer match") })
+                    AssistChip(
+                        onClick = {},
+                        label = { Text(stringResource(R.string.pending_chip_transfer)) }
+                    )
                 } else if (candidate.isCorrelated) {
                     AssistChip(
                         onClick = {},
-                        label = { Text("${candidate.members.size} sources · correlated") }
+                        label = {
+                            Text(
+                                pluralStringResource(
+                                    R.plurals.pending_sources_correlated,
+                                    candidate.members.size,
+                                    candidate.members.size
+                                )
+                            )
+                        }
                     )
                 }
                 AssistChip(
@@ -285,9 +322,9 @@ private fun PendingCard(
                     label = {
                         Text(
                             when (candidate.headlineConfidence) {
-                                Confidence.HIGH -> "High confidence"
-                                Confidence.MEDIUM -> "Medium confidence"
-                                Confidence.LOW -> "Low confidence"
+                                Confidence.HIGH -> stringResource(R.string.pending_conf_high)
+                                Confidence.MEDIUM -> stringResource(R.string.pending_conf_medium)
+                                Confidence.LOW -> stringResource(R.string.pending_conf_low)
                             }
                         )
                     }
@@ -302,7 +339,10 @@ private fun PendingCard(
                 )
             }
             TextButton(onClick = { showSource = !showSource }) {
-                Text(if (showSource) "Hide sources" else "Show sources (${candidate.members.size})")
+                Text(
+                    if (showSource) stringResource(R.string.pending_hide_sources)
+                    else stringResource(R.string.pending_show_sources, candidate.members.size)
+                )
             }
             if (showSource) {
                 candidate.members.forEach { member ->
@@ -326,9 +366,9 @@ private fun PendingCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(onClick = onConfirm) { Text("Confirm") }
-                OutlinedButton(onClick = onEdit) { Text("Edit") }
-                OutlinedButton(onClick = onDismiss) { Text("Dismiss") }
+                Button(onClick = onConfirm) { Text(stringResource(R.string.action_confirm)) }
+                OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.action_edit)) }
+                OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_dismiss)) }
             }
         }
     }

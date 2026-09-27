@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -50,14 +51,14 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class TopDestination(
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
     val icon: ImageVector,
     val route: String
 ) {
-    TRANSACTIONS("Home", Icons.Filled.Home, Routes.TRANSACTIONS),
-    PENDING("Pending", Icons.Filled.Inbox, Routes.PENDING),
-    ADD("Add", Icons.Filled.Add, "add_transaction?editId=-1&pendingId=-1"),
-    SETTINGS("Settings", Icons.Filled.Settings, Routes.SETTINGS)
+    TRANSACTIONS(R.string.nav_tab_home, Icons.Filled.Home, Routes.TRANSACTIONS),
+    PENDING(R.string.nav_tab_pending, Icons.Filled.Inbox, Routes.PENDING),
+    ADD(R.string.nav_tab_add, Icons.Filled.Add, "add_transaction?editId=-1&pendingId=-1"),
+    SETTINGS(R.string.nav_tab_settings, Icons.Filled.Settings, Routes.SETTINGS)
 }
 
 @Composable
@@ -84,8 +85,13 @@ fun FinanceTrackerRoot() {
                     it.route?.substringBefore("?") == dest.route.substringBefore("?")
                 } == true
                 item(
-                    icon = { Icon(dest.icon, contentDescription = dest.label) },
-                    label = { Text(dest.label) },
+                    icon = {
+                        Icon(
+                            dest.icon,
+                            contentDescription = stringResource(dest.labelRes)
+                        )
+                    },
+                    label = { Text(stringResource(dest.labelRes)) },
                     selected = selected,
                     onClick = {
                         navController.navigate(dest.route) {

@@ -33,9 +33,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import doug.financetracker.R
 import doug.financetracker.domain.model.Money
 import doug.financetracker.ui.appContainer
 import doug.financetracker.ui.components.TransactionRow
@@ -59,7 +61,7 @@ fun TransactionsScreen(
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, contentDescription = "Add transaction")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.desc_add_transaction))
             }
         }
     ) { padding ->
@@ -82,13 +84,13 @@ fun TransactionsScreen(
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = vm::onQueryChange,
-                    label = { Text("Search") },
+                    label = { Text(stringResource(R.string.search_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
-                FilterLabel("Type")
+                FilterLabel(stringResource(R.string.filter_label_type))
                 // Horizontally scrollable: chips must never clip or pile up
                 // when the font scale grows.
                 Row(
@@ -120,13 +122,13 @@ fun TransactionsScreen(
                                     TypeFilter.ALL -> Unit
                                 }
                             },
-                            label = { Text(tf.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                            label = { Text(typeLabel(tf)) }
                         )
                     }
                 }
             }
             item {
-                FilterLabel("Period")
+                FilterLabel(stringResource(R.string.filter_label_period))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -135,24 +137,14 @@ fun TransactionsScreen(
                         FilterChip(
                             selected = state.dateFilter == df,
                             onClick = { vm.onDateFilterChange(df) },
-                            label = {
-                                Text(
-                                    when (df) {
-                                        DateFilter.ALL -> "All time"
-                                        DateFilter.TODAY -> "Today"
-                                        DateFilter.LAST_7_DAYS -> "7 days"
-                                        DateFilter.LAST_30_DAYS -> "30 days"
-                                        DateFilter.THIS_MONTH -> "Month"
-                                    }
-                                )
-                            }
+                            label = { Text(dateLabel(df)) }
                         )
                     }
                 }
             }
             if (state.allTags.isNotEmpty()) {
                 item {
-                    FilterLabel("Tags")
+                    FilterLabel(stringResource(R.string.filter_label_tags))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -177,17 +169,10 @@ fun TransactionsScreen(
             val activeParts = buildList {
                 state.query.trim().takeIf { it.isNotEmpty() }?.let { add("\"$it\"") }
                 if (state.typeFilter != TypeFilter.ALL) {
-                    add(
-                        state.typeFilter.name.lowercase()
-                            .replaceFirstChar { c -> c.uppercase() }
-                    )
+                    add(context.getString(typeLabelRes(state.typeFilter)))
                 }
-                when (state.dateFilter) {
-                    DateFilter.ALL -> Unit
-                    DateFilter.TODAY -> add("Today")
-                    DateFilter.LAST_7_DAYS -> add("Last 7 days")
-                    DateFilter.LAST_30_DAYS -> add("Last 30 days")
-                    DateFilter.THIS_MONTH -> add("This month")
+                if (state.dateFilter != DateFilter.ALL) {
+                    add(context.getString(dateLabelRes(state.dateFilter)))
                 }
                 activeTagName?.let { add("#$it") }
             }
@@ -202,7 +187,7 @@ fun TransactionsScreen(
             if (state.items.isEmpty()) {
                 item {
                     Text(
-                        text = "No transactions yet. Tap + to record one.",
+                        text = stringResource(R.string.home_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -217,6 +202,27 @@ fun TransactionsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun typeLabel(type: TypeFilter): String = stringResource(typeLabelRes(type))
+
+private fun typeLabelRes(type: TypeFilter): Int = when (type) {
+    TypeFilter.ALL -> R.string.filter_type_all
+    TypeFilter.EXPENSE -> R.string.filter_type_expense
+    TypeFilter.INCOME -> R.string.filter_type_income
+    TypeFilter.TRANSFER -> R.string.filter_type_transfer
+}
+
+@Composable
+private fun dateLabel(filter: DateFilter): String = stringResource(dateLabelRes(filter))
+
+private fun dateLabelRes(filter: DateFilter): Int = when (filter) {
+    DateFilter.ALL -> R.string.filter_period_all
+    DateFilter.TODAY -> R.string.filter_period_today
+    DateFilter.LAST_7_DAYS -> R.string.filter_period_7days
+    DateFilter.LAST_30_DAYS -> R.string.filter_period_30days
+    DateFilter.THIS_MONTH -> R.string.filter_period_month
 }
 
 @Composable
@@ -244,7 +250,7 @@ private fun ActiveFilterSummary(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onClear) { Text("Clear", maxLines = 1) }
+        TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear), maxLines = 1) }
     }
 }
 
@@ -256,11 +262,11 @@ private fun TotalsHeader(income: Long, expenses: Long, net: Long) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Text("Income", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.totals_income), style = MaterialTheme.typography.labelMedium)
                 Text(Money.formatCop(income), style = MaterialTheme.typography.titleMedium)
             }
             Column {
-                Text("Expenses", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.totals_expenses), style = MaterialTheme.typography.labelMedium)
                 Text(
                     Money.formatCop(expenses),
                     style = MaterialTheme.typography.titleMedium,
@@ -268,7 +274,7 @@ private fun TotalsHeader(income: Long, expenses: Long, net: Long) {
                 )
             }
             Column {
-                Text("Net", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.totals_net), style = MaterialTheme.typography.labelMedium)
                 Text(Money.formatCop(net), style = MaterialTheme.typography.titleMedium)
             }
         }

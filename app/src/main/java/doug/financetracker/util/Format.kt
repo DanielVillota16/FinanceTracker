@@ -8,7 +8,10 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val UI_LOCALE: Locale = Locale.ENGLISH
+// Display language follows the app locale (per-app language setting);
+// currency formatting in Money stays es-CO regardless of language.
+private val UI_LOCALE: Locale
+    get() = Locale.getDefault()
 
 private val DATE_TIME_FMT: DateTimeFormatter =
     DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a", UI_LOCALE)
