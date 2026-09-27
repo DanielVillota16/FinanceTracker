@@ -7,6 +7,13 @@ plugins {
 
 import java.util.Properties
 
+// Local secrets (Supabase URL/key, release signing). Gitignored; missing
+// values degrade gracefully (sync disabled, unsigned release).
+val localProps = Properties().apply {
+    rootDir.resolve("local.properties").takeIf { it.exists() }
+        ?.inputStream()?.use(::load)
+}
+
 android {
     namespace = "doug.financetracker"
     compileSdk {
@@ -15,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "doug.financetracker"
-        minSdk = 36
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -24,10 +31,6 @@ android {
 
         // Supabase client config comes from gitignored local.properties
         // (SUPABASE_URL, SUPABASE_KEY). Empty means sync is disabled.
-        val localProps = Properties().apply {
-            rootDir.resolve("local.properties").takeIf { it.exists() }
-                ?.inputStream()?.use(::load)
-        }
         val supabaseUrl: String = localProps.getProperty("SUPABASE_URL", "")
         val supabaseKey: String = localProps.getProperty("SUPABASE_KEY", "")
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
@@ -36,6 +39,18 @@ android {
 
     buildTypes {
         release {
+            // Release signing comes from gitignored local.properties
+            // (RELEASE_STORE_FILE/PASSWORD, RELEASE_KEY_ALIAS/PASSWORD).
+            // Missing keys = unsigned release build (uninstallable).
+            val keystoreFile = localProps.getProperty("RELEASE_STORE_FILE")?.let { rootDir.resolve(it) }
+            if (keystoreFile?.exists() == true) {
+                signingConfig = signingConfigs.maybeCreate("release").apply {
+                    storeFile = keystoreFile
+                    storePassword = localProps.getProperty("RELEASE_STORE_PASSWORD")
+                    keyAlias = localProps.getProperty("RELEASE_KEY_ALIAS")
+                    keyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD")
+                }
+            }
             optimization {
                 enable = false
             }

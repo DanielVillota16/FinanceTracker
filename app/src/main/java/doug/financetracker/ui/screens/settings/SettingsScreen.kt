@@ -239,13 +239,15 @@ fun SettingsScreen(
             }
         }
         item {
-            LanguageCard(
-                current = appLanguage,
-                onSelect = { language ->
-                    vm.setAppLanguage(language)
-                    (context as? android.app.Activity)?.recreate()
-                }
-            )
+            if (doug.financetracker.data.local.preferences.isAppLanguageSwitchSupported()) {
+                LanguageCard(
+                    current = appLanguage,
+                    onSelect = { language ->
+                        vm.setAppLanguage(language)
+                        (context as? android.app.Activity)?.recreate()
+                    }
+                )
+            }
         }
         item {
             DangerZoneCard(

@@ -70,11 +70,22 @@ fun applyStoredAppLanguage(context: Context, settings: AppSettings) {
     applyAppLanguage(context, settings.storedLanguageBlocking())
 }
 
-fun applyAppLanguage(context: Context, language: AppSettings.AppLanguage) {
-    val manager = context.getSystemService(LocaleManager::class.java) ?: return
+/**
+ * In-app language override needs API 33+ ([LocaleManager]); below that the
+ * app simply follows the system language through resources. Returns false
+ * when the override is unavailable.
+ */
+fun applyAppLanguage(context: Context, language: AppSettings.AppLanguage): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return false
+    val manager = context.getSystemService(LocaleManager::class.java) ?: return false
     manager.applicationLocales = if (language.tag == null) {
         LocaleList()
     } else {
         LocaleList.forLanguageTags(language.tag)
     }
+    return true
 }
+
+/** Whether the in-app language switcher can work on this device. */
+fun isAppLanguageSwitchSupported(): Boolean =
+    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
