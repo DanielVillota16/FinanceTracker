@@ -54,7 +54,7 @@ private enum class TopDestination(
     val icon: ImageVector,
     val route: String
 ) {
-    TRANSACTIONS("Transactions", Icons.Filled.Home, Routes.TRANSACTIONS),
+    TRANSACTIONS("Home", Icons.Filled.Home, Routes.TRANSACTIONS),
     PENDING("Pending", Icons.Filled.Inbox, Routes.PENDING),
     ADD("Add", Icons.Filled.Add, "add_transaction?editId=-1&pendingId=-1"),
     SETTINGS("Settings", Icons.Filled.Settings, Routes.SETTINGS)
