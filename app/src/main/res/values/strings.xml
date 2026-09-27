@@ -82,6 +82,22 @@
     <string name="pending_conf_low">Low confidence</string>
     <string name="pending_show_sources">Show sources (%d)</string>
     <string name="pending_hide_sources">Hide sources</string>
+    <plurals name="pending_bulk_confirmed">
+        <item quantity="one">%d confirmed</item>
+        <item quantity="other">%d confirmed</item>
+    </plurals>
+    <plurals name="pending_bulk_needs_review">
+        <item quantity="one">%d need individual review</item>
+        <item quantity="other">%d need individual review</item>
+    </plurals>
+    <plurals name="pending_bulk_failed">
+        <item quantity="one">%d failed</item>
+        <item quantity="other">%d failed</item>
+    </plurals>
+    <plurals name="pending_bulk_dismissed">
+        <item quantity="one">%d dismissed (evidence kept)</item>
+        <item quantity="other">%d dismissed (evidence kept)</item>
+    </plurals>
 
     <!-- Add / edit transaction -->
     <string name="add_title_edit">Edit transaction</string>
@@ -97,6 +113,12 @@
     <string name="add_tags_new">New tags (comma separated)</string>
     <string name="add_delete_title">Delete transaction?</string>
     <string name="add_delete_text">This cannot be undone.</string>
+    <string name="add_error_amount">Enter a valid amount</string>
+    <string name="add_error_accounts_both">Select both accounts</string>
+    <string name="add_error_accounts_differ">Accounts must be different</string>
+    <string name="add_error_account_required">Select an account</string>
+    <string name="add_warn_unmatched_one">Could not match %1$s to your accounts — pick one.</string>
+    <string name="add_warn_unmatched_many">Could not match %1$s to your accounts — pick them.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -174,6 +196,10 @@
     <string name="settings_test_explainer">Paste a bank SMS to run it through the real ingestion pipeline.</string>
     <string name="settings_test_sender">Sender</string>
     <string name="settings_test_message">Message</string>
+    <string name="settings_test_blank">Enter a sender and a message.</string>
+    <string name="settings_test_queued">Queued for review (#%d).</string>
+    <string name="settings_test_duplicate">Duplicate — already ingested (no new item).</string>
+    <string name="settings_test_unsupported">Sender not recognized; stored as unsupported.</string>
 
     <!-- Settings: notifications -->
     <string name="settings_notif_title">Notification sources</string>

@@ -20,16 +20,22 @@ class FormatDateTest {
 
     private val bogota = ZoneId.of("America/Bogota")
     private lateinit var previousDefault: TimeZone
+    private lateinit var previousLocale: java.util.Locale
 
     @Before
     fun setZone() {
         previousDefault = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone(bogota))
+        // Display formatting follows the default locale; pin it so date
+        // assertions hold on any machine locale.
+        previousLocale = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.ENGLISH)
     }
 
     @After
     fun restoreZone() {
         TimeZone.setDefault(previousDefault)
+        java.util.Locale.setDefault(previousLocale)
     }
 
     @Test

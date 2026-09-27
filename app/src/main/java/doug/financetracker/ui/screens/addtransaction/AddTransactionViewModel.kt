@@ -26,11 +26,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Validation code for the account pickers; the screen resolves the text. */
+enum class AccountFormError {
+    BOTH_REQUIRED,
+    MUST_DIFFER,
+    REQUIRED
+}
+
 data class AddTransactionUiState(
     val isEditMode: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
     val amountText: String = "",
-    val amountError: String? = null,
+    /** Validation flag; the screen resolves the localized message. */
+    val amountInvalid: Boolean = false,
     val dateMillis: Long = System.currentTimeMillis(),
     val hour: Int = 12,
     val minute: Int = 0,
@@ -38,14 +46,19 @@ data class AddTransactionUiState(
     val counterparty: String = "",
     val sourceAccountId: Long? = null,
     val destinationAccountId: Long? = null,
-    val accountError: String? = null,
+    /** Validation code; the screen resolves the localized message. */
+    val accountError: AccountFormError? = null,
     /**
      * Set when a pending item carried an account hint that matched nothing:
      * the form must NOT fall back to an arbitrary first account — the user
      * has to pick explicitly.
      */
     val suppressAccountDefault: Boolean = false,
-    val accountHintWarning: String? = null,
+    /**
+     * Unmatched hint display labels (e.g. "card ****0757"); raw values only,
+     * the screen composes the localized warning around them.
+     */
+    val unmatchedHints: List<String> = emptyList(),
     val tagText: String = "",
     val selectedTagIds: Set<Long> = emptySet(),
     val accounts: List<Account> = emptyList(),
@@ -159,9 +172,7 @@ class AddTransactionViewModel(
                         sourceAccountId = srcResolved?.id ?: it.sourceAccountId,
                         destinationAccountId = dstResolved?.id ?: it.destinationAccountId,
                         suppressAccountDefault = unmatched.isNotEmpty(),
-                        accountHintWarning = unmatched.distinct().takeIf { it.isNotEmpty() }?.let {
-                            "Could not match ${it.joinToString(" and ")} to your accounts — pick one."
-                        }
+                        unmatchedHints = unmatched.distinct()
                     )
                 }
             }
@@ -180,13 +191,13 @@ class AddTransactionViewModel(
         formOnly.update { it.copy(type = type, accountError = null) }
     }
 
-    fun onAmountChange(v: String) = formOnly.update { it.copy(amountText = v, amountError = null) }
+    fun onAmountChange(v: String) = formOnly.update { it.copy(amountText = v, amountInvalid = false) }
     fun onDescriptionChange(v: String) = formOnly.update { it.copy(description = v) }
     fun onCounterpartyChange(v: String) = formOnly.update { it.copy(counterparty = v) }
     fun onSourceAccountChange(id: Long?) =
-        formOnly.update { it.copy(sourceAccountId = id, accountError = null, accountHintWarning = null) }
+        formOnly.update { it.copy(sourceAccountId = id, accountError = null, unmatchedHints = emptyList()) }
     fun onDestinationAccountChange(id: Long?) =
-        formOnly.update { it.copy(destinationAccountId = id, accountError = null, accountHintWarning = null) }
+        formOnly.update { it.copy(destinationAccountId = id, accountError = null, unmatchedHints = emptyList()) }
 
     fun onDateChange(millis: Long) =
         formOnly.update { it.copy(dateMillis = startOfUtcDay(millis)) }
@@ -205,20 +216,20 @@ class AddTransactionViewModel(
         val s = formOnly.value
         val amount = parseAmountToPesos(s.amountText)
         if (amount == null) {
-            formOnly.update { it.copy(amountError = "Enter a valid amount") }
+            formOnly.update { it.copy(amountInvalid = true) }
             return
         }
         val accountError = when (s.type) {
             TransactionType.TRANSFER ->
                 if (s.sourceAccountId == null || s.destinationAccountId == null)
-                    "Select both accounts"
+                    AccountFormError.BOTH_REQUIRED
                 else if (s.sourceAccountId == s.destinationAccountId)
-                    "Accounts must be different"
+                    AccountFormError.MUST_DIFFER
                 else null
             TransactionType.EXPENSE ->
-                if (s.sourceAccountId == null) "Select an account" else null
+                if (s.sourceAccountId == null) AccountFormError.REQUIRED else null
             TransactionType.INCOME ->
-                if (s.destinationAccountId == null) "Select an account" else null
+                if (s.destinationAccountId == null) AccountFormError.REQUIRED else null
         }
         if (accountError != null) {
             formOnly.update { it.copy(accountError = accountError) }

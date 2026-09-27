@@ -727,12 +727,12 @@ private fun ResetDialog(
                 TextButton(
                     enabled = !working && phraseOk,
                     onClick = { onConfirm(wipeRemote && signedIn) }
-                ) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
             }
         },
         dismissButton = {
             if (!working && done == null) {
-                TextButton(onClick = onClose) { Text("Cancel") }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) }
             }
         }
     )
@@ -740,7 +740,7 @@ private fun ResetDialog(
 
 @Composable
 private fun IngestTestCard(
-    result: String?,
+    result: SettingsViewModel.TestIngestResult?,
     onIngest: (String, String) -> Unit,
     onClearResult: () -> Unit,
     onOpenPending: () -> Unit
@@ -769,7 +769,20 @@ private fun IngestTestCard(
                 modifier = Modifier.fillMaxWidth()
             )
             result?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    when (it) {
+                        SettingsViewModel.TestIngestResult.BlankInput ->
+                            stringResource(R.string.settings_test_blank)
+                        is SettingsViewModel.TestIngestResult.Queued ->
+                            stringResource(R.string.settings_test_queued, it.pendingId)
+                        SettingsViewModel.TestIngestResult.Duplicate ->
+                            stringResource(R.string.settings_test_duplicate)
+                        SettingsViewModel.TestIngestResult.Unsupported ->
+                            stringResource(R.string.settings_test_unsupported)
+                        is SettingsViewModel.TestIngestResult.Failed -> it.message
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { onIngest(sender, message) }) { Text(stringResource(R.string.action_ingest)) }

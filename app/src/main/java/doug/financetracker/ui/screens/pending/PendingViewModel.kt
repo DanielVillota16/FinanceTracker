@@ -25,7 +25,9 @@ class PendingViewModel(
         /** Review id to open in the edit form (primary member of a candidate). */
         data class OpenEdit(val pendingId: Long) : Event
         data class Error(val message: String) : Event
-        data class Info(val message: String) : Event
+        /** Bulk result counts; the screen composes the localized summary. */
+        data class BulkConfirmed(val confirmed: Int, val needsReview: Int, val failed: Int) : Event
+        data class BulkDismissed(val count: Int) : Event
     }
 
     private val eventChannel = Channel<Event>(Channel.BUFFERED)
@@ -74,15 +76,7 @@ class PendingViewModel(
             }
             _selecting.value = false
             _selected.value = emptySet()
-            eventChannel.send(
-                Event.Info(
-                    buildString {
-                        append("$confirmed confirmed")
-                        if (needsReview > 0) append(", $needsReview need individual review")
-                        if (failed > 0) append(", $failed failed")
-                    }
-                )
-            )
+            eventChannel.send(Event.BulkConfirmed(confirmed, needsReview, failed))
         }
     }
 
@@ -98,7 +92,7 @@ class PendingViewModel(
             }
             _selecting.value = false
             _selected.value = emptySet()
-            eventChannel.send(Event.Info("${ids.size} dismissed (evidence kept)"))
+            eventChannel.send(Event.BulkDismissed(ids.size))
         }
     }
 

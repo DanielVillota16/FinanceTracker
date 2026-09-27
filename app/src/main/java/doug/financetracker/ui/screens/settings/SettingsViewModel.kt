@@ -67,29 +67,39 @@ class SettingsViewModel(
         viewModelScope.launch { tags.delete(tag) }
     }
 
-    private val _ingestResult = MutableStateFlow<String?>(null)
-    val ingestResult: StateFlow<String?> = _ingestResult.asStateFlow()
+    /** Test-hook outcome as data; the screen composes the localized text. */
+    sealed interface TestIngestResult {
+        data object BlankInput : TestIngestResult
+        data class Queued(val pendingId: Long) : TestIngestResult
+        data object Duplicate : TestIngestResult
+        data object Unsupported : TestIngestResult
+        /** Unexpected failures stay raw (dev-facing, never translated). */
+        data class Failed(val message: String) : TestIngestResult
+    }
+
+    private val _ingestResult = MutableStateFlow<TestIngestResult?>(null)
+    val ingestResult: StateFlow<TestIngestResult?> = _ingestResult.asStateFlow()
 
     /** Dev/test hook until Phase 5 wires real SMS delivery into the same pipeline. */
     fun ingestTestMessage(sender: String, message: String) {
         val cleanSender = sender.trim()
         val cleanMessage = message.trim()
         if (cleanSender.isEmpty() || cleanMessage.isEmpty()) {
-            _ingestResult.value = "Enter a sender and a message."
+            _ingestResult.value = TestIngestResult.BlankInput
             return
         }
         viewModelScope.launch {
             _ingestResult.value = try {
                 when (val r = ingest("SMS", cleanSender, cleanMessage)) {
                     is IngestSourceMessage.Result.Created ->
-                        "Queued for review (#${r.pendingId})."
+                        TestIngestResult.Queued(r.pendingId)
                     is IngestSourceMessage.Result.Duplicate ->
-                        "Duplicate — already ingested (no new item)."
+                        TestIngestResult.Duplicate
                     is IngestSourceMessage.Result.Unsupported ->
-                        "Sender not recognized; stored as unsupported."
+                        TestIngestResult.Unsupported
                 }
             } catch (e: Exception) {
-                "Ingest failed: ${e.message}"
+                TestIngestResult.Failed(e.message ?: "Ingest failed.")
             }
         }
     }

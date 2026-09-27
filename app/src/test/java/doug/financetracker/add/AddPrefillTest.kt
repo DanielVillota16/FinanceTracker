@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -140,7 +141,7 @@ class AddPrefillTest {
         )
         assertEquals(1L, state.sourceAccountId)
         assertFalse(state.suppressAccountDefault)
-        assertNull(state.accountHintWarning)
+        assertTrue(state.unmatchedHints.isEmpty())
     }
 
     @Test
@@ -154,7 +155,7 @@ class AddPrefillTest {
             )
         )
         assertEquals(1L, state.sourceAccountId)
-        assertNull(state.accountHintWarning)
+        assertTrue(state.unmatchedHints.isEmpty())
     }
 
     @Test
@@ -169,6 +170,6 @@ class AddPrefillTest {
         // Not BBVA-by-default: no silent wrong account.
         assertNull(state.sourceAccountId)
         assertTrue(state.suppressAccountDefault)
-        assertTrue(state.accountHintWarning?.contains("****0000") == true)
+        assertEquals(listOf("card ****0000"), state.unmatchedHints)
     }
 }

@@ -129,8 +129,10 @@ fun AddTransactionScreen(
                 imeAction = androidx.compose.ui.text.input.ImeAction.Next
             ),
             keyboardActions = nextAction,
-            isError = s.amountError != null,
-            supportingText = s.amountError?.let { { Text(it) } },
+            isError = s.amountInvalid,
+            supportingText = if (s.amountInvalid) {
+                { Text(stringResource(R.string.add_error_amount)) }
+            } else null,
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -176,9 +178,26 @@ fun AddTransactionScreen(
                 }
             )
         }
-        s.accountError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        s.accountHintWarning?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        s.accountError?.let {
+            Text(
+                stringResource(
+                    when (it) {
+                        AccountFormError.BOTH_REQUIRED -> R.string.add_error_accounts_both
+                        AccountFormError.MUST_DIFFER -> R.string.add_error_accounts_differ
+                        AccountFormError.REQUIRED -> R.string.add_error_account_required
+                    }
+                ),
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (s.unmatchedHints.isNotEmpty()) {
+            val hints = s.unmatchedHints
+            Text(
+                if (hints.size == 1) stringResource(R.string.add_warn_unmatched_one, hints.single())
+                else stringResource(R.string.add_warn_unmatched_many, hints.joinToString(", ")),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         if (s.type != TransactionType.TRANSFER) {

@@ -128,11 +128,9 @@ class PendingBulkTest {
         val watching = launch { vm.candidates.collect {} }
         advanceUntilIdle()
 
-        val messages = mutableListOf<String>()
+        val results = mutableListOf<PendingViewModel.Event>()
         val collect = launch {
-            vm.events.collect {
-                if (it is PendingViewModel.Event.Info) messages += it.message
-            }
+            vm.events.collect { results += it }
         }
         vm.setSelecting(true)
         vm.toggleSelect(100L)
@@ -141,7 +139,10 @@ class PendingBulkTest {
         advanceUntilIdle()
 
         assertEquals(1, tx.created.size)
-        assertEquals(listOf("1 confirmed, 1 need individual review"), messages)
+        assertEquals(
+            listOf(PendingViewModel.Event.BulkConfirmed(1, 1, 0)),
+            results
+        )
         assertEquals(emptySet<Long>(), vm.selected.value)
         collect.cancel()
         watching.cancel()
@@ -158,6 +159,8 @@ class PendingBulkTest {
         val watching = launch { vm.candidates.collect {} }
         advanceUntilIdle()
 
+        val results = mutableListOf<PendingViewModel.Event>()
+        val collect = launch { vm.events.collect { results += it } }
         vm.setSelecting(true)
         vm.toggleSelect(100L)
         vm.toggleSelect(200L)
@@ -165,7 +168,12 @@ class PendingBulkTest {
         advanceUntilIdle()
 
         assertTrue(repo.dismissed.containsAll(listOf(100L, 200L)))
+        assertEquals(
+            listOf(PendingViewModel.Event.BulkDismissed(2)),
+            results
+        )
         assertEquals(emptySet<Long>(), vm.selected.value)
+        collect.cancel()
         watching.cancel()
     }
 

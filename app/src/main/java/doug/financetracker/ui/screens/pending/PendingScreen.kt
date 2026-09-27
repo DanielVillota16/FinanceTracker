@@ -70,13 +70,50 @@ fun PendingScreen(
     var dismissTarget by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(vm) {
+        val res = context.resources
         vm.events.collectLatest { event ->
             when (event) {
                 is PendingViewModel.Event.OpenEdit -> onEdit(event.pendingId)
                 is PendingViewModel.Event.Error ->
                     snackbar.showSnackbar(event.message)
-                is PendingViewModel.Event.Info ->
-                    snackbar.showSnackbar(event.message)
+                is PendingViewModel.Event.BulkConfirmed -> {
+                    val parts = buildList {
+                        add(
+                            res.getQuantityString(
+                                R.plurals.pending_bulk_confirmed,
+                                event.confirmed,
+                                event.confirmed
+                            )
+                        )
+                        if (event.needsReview > 0) {
+                            add(
+                                res.getQuantityString(
+                                    R.plurals.pending_bulk_needs_review,
+                                    event.needsReview,
+                                    event.needsReview
+                                )
+                            )
+                        }
+                        if (event.failed > 0) {
+                            add(
+                                res.getQuantityString(
+                                    R.plurals.pending_bulk_failed,
+                                    event.failed,
+                                    event.failed
+                                )
+                            )
+                        }
+                    }
+                    snackbar.showSnackbar(parts.joinToString(" · "))
+                }
+                is PendingViewModel.Event.BulkDismissed ->
+                    snackbar.showSnackbar(
+                        res.getQuantityString(
+                            R.plurals.pending_bulk_dismissed,
+                            event.count,
+                            event.count
+                        )
+                    )
             }
         }
     }
