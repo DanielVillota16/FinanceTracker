@@ -15,6 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -24,8 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -83,6 +88,7 @@ fun TransactionsScreen(
                 )
             }
             item {
+                FilterLabel("Type")
                 // Horizontally scrollable: chips must never clip or pile up
                 // when the font scale grows.
                 Row(
@@ -93,12 +99,34 @@ fun TransactionsScreen(
                         FilterChip(
                             selected = state.typeFilter == tf,
                             onClick = { vm.onTypeFilterChange(tf) },
+                            leadingIcon = {
+                                // Same icon language as TransactionRow.
+                                when (tf) {
+                                    TypeFilter.EXPENSE -> Icon(
+                                        Icons.Filled.ArrowUpward,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                    TypeFilter.INCOME -> Icon(
+                                        Icons.Filled.ArrowDownward,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    TypeFilter.TRANSFER -> Icon(
+                                        Icons.Filled.SwapHoriz,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary
+                                    )
+                                    TypeFilter.ALL -> Unit
+                                }
+                            },
                             label = { Text(tf.name.lowercase().replaceFirstChar { it.uppercase() }) }
                         )
                     }
                 }
             }
             item {
+                FilterLabel("Period")
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -124,6 +152,7 @@ fun TransactionsScreen(
             }
             if (state.allTags.isNotEmpty()) {
                 item {
+                    FilterLabel("Tags")
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -136,10 +165,38 @@ fun TransactionsScreen(
                                         if (state.tagFilterId == tag.id) null else tag.id
                                     )
                                 },
-                                label = { Text(tag.name) }
+                                label = { Text("#${tag.name}") }
                             )
                         }
                     }
+                }
+            }
+            val activeTagName = state.tagFilterId?.let { id ->
+                state.allTags.firstOrNull { it.id == id }?.name
+            }
+            val activeParts = buildList {
+                state.query.trim().takeIf { it.isNotEmpty() }?.let { add("\"$it\"") }
+                if (state.typeFilter != TypeFilter.ALL) {
+                    add(
+                        state.typeFilter.name.lowercase()
+                            .replaceFirstChar { c -> c.uppercase() }
+                    )
+                }
+                when (state.dateFilter) {
+                    DateFilter.ALL -> Unit
+                    DateFilter.TODAY -> add("Today")
+                    DateFilter.LAST_7_DAYS -> add("Last 7 days")
+                    DateFilter.LAST_30_DAYS -> add("Last 30 days")
+                    DateFilter.THIS_MONTH -> add("This month")
+                }
+                activeTagName?.let { add("#$it") }
+            }
+            if (activeParts.isNotEmpty()) {
+                item {
+                    ActiveFilterSummary(
+                        parts = activeParts,
+                        onClear = vm::clearFilters
+                    )
                 }
             }
             if (state.items.isEmpty()) {
@@ -159,6 +216,35 @@ fun TransactionsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FilterLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun ActiveFilterSummary(
+    parts: List<String>,
+    onClear: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = parts.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onClear) { Text("Clear", maxLines = 1) }
     }
 }
 

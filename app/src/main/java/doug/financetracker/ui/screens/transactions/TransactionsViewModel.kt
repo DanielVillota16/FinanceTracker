@@ -76,6 +76,13 @@ class TransactionsViewModel(
     fun onTagFilterChange(value: Long?) { tagFilterId.value = value }
     fun onDateFilterChange(value: DateFilter) { dateFilter.value = value }
 
+    fun clearFilters() {
+        query.value = ""
+        typeFilter.value = TypeFilter.ALL
+        tagFilterId.value = null
+        dateFilter.value = DateFilter.ALL
+    }
+
     fun delete(id: Long) {
         viewModelScope.launch { deleteTransaction(id) }
     }
