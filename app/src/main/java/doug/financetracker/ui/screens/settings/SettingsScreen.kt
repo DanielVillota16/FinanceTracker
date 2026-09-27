@@ -307,7 +307,11 @@ private fun SmsSourcesCard(
             }
             Text("Historical import (safe to re-run — duplicates are skipped)", style = MaterialTheme.typography.labelLarge)
             val running = importState == SettingsViewModel.SmsImportState.Running
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // FlowRow: same Easy-Mode overflow guard as the review buttons.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 TextButton(
                     enabled = granted && !running,
                     onClick = { onImport(7L) }

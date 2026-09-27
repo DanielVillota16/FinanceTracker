@@ -3,6 +3,8 @@ package doug.financetracker.ui.screens.pending
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +48,7 @@ import doug.financetracker.ui.vmFactory
 import doug.financetracker.util.formatDateTime
 import kotlinx.coroutines.flow.collectLatest
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PendingScreen(
     onEdit: (Long) -> Unit,
@@ -106,10 +109,10 @@ fun PendingScreen(
         }
         if (selecting) {
             item {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         "${selected.size} selected",
@@ -263,7 +266,11 @@ private fun PendingCard(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // FlowRow for the same Easy-Mode reason as the action buttons.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 AssistChip(onClick = {}, label = { Text(p.institution) })
                 if (isTransfer) {
                     AssistChip(onClick = {}, label = { Text("transfer match") })
@@ -313,7 +320,12 @@ private fun PendingCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             // Editable description/tags live in the edit form (spec §16).
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // FlowRow: at large font scales the buttons wrap instead of
+            // crushing each other's text.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Button(onClick = onConfirm) { Text("Confirm") }
                 OutlinedButton(onClick = onEdit) { Text("Edit") }
                 OutlinedButton(onClick = onDismiss) { Text("Dismiss") }
