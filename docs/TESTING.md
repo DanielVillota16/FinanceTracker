@@ -1,0 +1,44 @@
+# TESTING.md
+
+## How to run
+
+```bash
+./gradlew :app:testDebugUnitTest        # full suite (~144 tests)
+./gradlew :app:testDebugUnitTest --tests "doug.financetracker.parser.*"
+./gradlew :app:assembleDebug           # build check
+./gradlew :app:assembleRelease         # signed release (needs local.properties keys)
+```
+
+Unit-test execution pins to JDK 21 toolchain (auto-provisioned); Robolectric DB
+tests pin sandbox to SDK 35 (`@Config(sdk=[35])`) — the 36 sandbox hits untamed
+framework internals. Both pins are load-bearing; do not remove without replacing.
+
+## Framework
+
+JUnit4 + `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher`, `setMain`/`resetMain`) + hand-written fakes implementing repository interfaces (no Hilt, no MockK/Mockito) + Robolectric only for `db/` tests. Style: `launch { vm.candidates.collect {} }` + `advanceUntilIdle()` to drive `WhileSubscribed` flows in VM tests; always `cancel()` collector jobs (else `UncompletedCoroutinesError` hangs ~1 min per test).
+
+## Coverage (29 files, 144 @Test)
+
+- `parser/`: `Bancolombia` (incl. verbatim SMS: service-tail purchase, Davivienda transfer, QR-to-llave, short-year + long suffix), `Bbva` (verbatim Play Store + physical fixtures), `GoogleWallet` (title-as-merchant, mask-glyph variants, null timestamp), `Nequi`, `Davibank`, `CopAmountParser` (all separator shapes + malformed→null), `ParserRegistry` (sender routing, first-named-bank fallback), `NotificationParserRegistry` (SMS/notification isolation).
+- `correlation/`: `PurchaseCorrelation` (real BBVA+Wallet and Bancolombia+Wallet pairs, order symmetry, 9 negatives, merchant similarity), `TransferMatcher` (real-parser pair, order symmetry, 9 negatives incl. confident-expense-never-matches), `CandidateMerger`, `AccountResolver` (suffix/institution/ambiguity/ownership).
+- `ingest/`: `ConfirmPendingItem` (7 scenarios via fakes + transfer-candidate confirm), `SourceFingerprinter`, `PendingMappers` round-trips.
+- `db/` (Robolectric, real DB): `MigrationChainTest` (v1→5 with data + backfills), `DatabasePipelineTest` (idempotent ingest, BBVA+Wallet expense, transfer pair), `ResetWipeTest`.
+- `service/`: `SmsIngestion` (allowlist, exact-numeric, extras, import tally), `SmsSenderSettings` (DataStore round-trip), `MonitoredPackages`.
+- `sync/`: `SyncDecisions`, `RemoteModels` (snake_case + integer JSON), `ResetPhrase`.
+- `add/`, `pending/`, `transactions/`, `util/`: prefill resolution, bulk counts, filter set/clear, Bogotá-zone date contract (pins `TimeZone` + `Locale`).
+
+## Not covered (needs device)
+
+SMS delivery, notification listener, permission dialogs, DataStore persistence across reinstalls, real Supabase round-trips, Easy-Mode rendering, locale switching recreation. The Settings test-ingest hook exists precisely to exercise parsing on-device without spending money.
+
+## Manual verification checklist
+
+After parser/sync/permission changes: install via `installDebug`, paste real messages in test-ingest, run historical import, confirm/dismiss a candidate, toggle airplane mode during sync, revoke/regrant SMS access, switch EN↔ES.
+
+## Recommended tests for future changes
+
+- New message shape → verbatim-fixture parser test + registry routing test if sender is new.
+- New matcher gate → positive pair + order-symmetry + at least 3 negatives.
+- Schema change → new migration + extend `MigrationChainTest`; keep `app/schemas/` export.
+- New UI string → add to both locales; check format-arg parity (script in commit history greps `%` args).
+- New ViewModel message → code/enum + screen resolution, never literals.

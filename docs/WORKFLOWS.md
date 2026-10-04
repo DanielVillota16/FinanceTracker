@@ -1,0 +1,87 @@
+# WORKFLOWS.md
+
+## 1. Live SMS capture → review
+
+```text
+SMS_RECEIVED broadcast
+  ↓ SmsReceiver: action check, multipart join, blank check
+  ↓ SupportedSmsSenders.isSupported(sender, DataStore extras) — fail-closed
+  ↓ IngestSourceMessage("SMS", sender, body, smsTimestamp) on IO via goAsync
+  ↓ fingerprint = sha256(norm(type|id|content|eventTime)); existing → Duplicate
+  ↓ ParserRegistry.parse(raw, sender=sender) — sender ground truth, text fallback
+  ↓ withTransaction: insertIgnore SourceEvent → PendingReview row → correlate
+  ↓ CandidateMerger (purchase) else TransferMatcher (solo candidates) else new candidate
+  ↓ Pending Review card (confirm/edit/dismiss, evidence expandable)
+```
+
+Edge cases: multipart reassembly; unknown sender → dropped before any row; unparseable shape → LOW+UNKNOWN review, never dropped silently; `RECEIVE_SMS` (not just `READ_SMS`) required for delivery — tracked separately in Settings with three-state text.
+
+## 2. Historical SMS import → review
+
+```text
+Settings 7/30/90d/All → READ_SMS check
+  ↓ SmsHistoryImporter.importFromInbox: inbox query ADDRESS,BODY,DATE ASC, DATE>=since
+  ↓ importRows (pure loop, oldest-first): blank skip → sender gate → ingest → tally
+  ↓ same IngestSourceMessage pipeline (idempotent re-runs → Duplicate counts)
+  ↓ summary: examined/new/duplicates/unsupported/other-senders
+```
+
+## 3. Notification capture → review
+
+```text
+onNotificationPosted → MonitoredPackages check → skip FLAG_ONGOING_EVENT
+  ↓ title + (bigText ?: text), blank → drop
+  ↓ IngestSourceMessage("NOTIFICATION", package, body, postTime) on IO
+  ↓ NotificationParserRegistry.parse(package, text) ?: SMS registry fallback
+  ↓ same correlate → review path; Wallet body has no date → postTime is event time
+```
+
+## 4. Manual add/edit
+
+```text
+Form state (formOnly + accounts + tags flows)
+  ↓ type selector → dynamic account pickers (suppressed defaults on unmatched hints)
+  ↓ validation: parseAmountToPesos, AccountFormError codes
+  ↓ tagText split on ,; → resolveTagNames (getByName else insert)
+  ↓ combineDateAndTime (UTC-midnight contract) → create (PENDING_UPLOAD) / update (PENDING_UPDATE)
+  ↓ pending-save → pendingRepo.confirm links evidence; edit-mode delete available
+```
+
+## 5. Confirm from review
+
+```text
+One-tap confirm / bulk confirm / edit-prefill
+  ↓ transfer candidate? → confirmTransfer (OUT+IN legs → one TRANSFER)
+  ↓ else single snapshot: amount+date required; resolve hints+institution
+  ↓ UNKNOWN → AmbiguousKind → OpenEdit; unresolvable → NeedsAccountSelection → OpenEdit
+  ↓ transactions.create → confirm(primary) links ALL members to same tx id
+```
+
+Bulk: per-candidate try/catch counting confirmed/needsReview/failed → `BulkConfirmed` event; dismiss retires whole candidates (evidence kept).
+
+## 6. Sync run
+
+```text
+syncNow (guarded: unconfigured → NotConfigured; no session → SignedOut;
+         retrieveUserForCurrentSession fails → SessionExpired)
+  ↓ replay tombstones (delete remote, delete tombstone)
+  ↓ push accounts → tags → transactions+links (claim remoteId locally first,
+    natural-key adoption, upsert onConflict=id, wholesale link rewrite)
+  ↓ pull accounts → tags → transactions (adopt-or-insert, ApplyRemote on LWW win;
+    skip tx whose account refs are missing; remote deletes never applied)
+  ↓ Success(pushed, pulled, errors, firstError) — per-row isolation, retry next run
+```
+
+Auto-sync fires on app start (best-effort, swallowed). Manual: Settings Sync now (signed-in only).
+
+## 7. Reset
+
+```text
+Danger zone → live counts → optional remote wipe (session required, FK order,
+  remote FIRST so failure leaves local intact)
+  ↓ clearAllTables → reseed 5 defaults → signOut (extras senders kept)
+  ↓ navigate to Transactions; snackbar confirmation
+Restore path: sign in → sync FIRST (pure pull into empty DB) → then work queue
+```
+
+Failure modes: sync-running blocks reset; remote failure aborts with local intact; phrase mismatch disables Delete.
