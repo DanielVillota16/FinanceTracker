@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionCandidateDao {
+    @Query("""SELECT COUNT(*) FROM transaction_candidates c WHERE c.status = 'PENDING'
+        AND EXISTS (SELECT 1 FROM pending_reviews r WHERE r.candidateId = c.id AND r.status = 'PENDING')""")
+    fun observePendingCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(candidate: TransactionCandidateEntity): Long
 

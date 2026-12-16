@@ -77,6 +77,28 @@ class ReviewFlowTest {
         }
     }
 
+    @Test fun pendingBadge() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        val c = app.container
+        val now = System.currentTimeMillis()
+        runBlocking {
+            c.ingestSourceMessage("SMS", "Nequi", "NEQUI: Pagaste 9.300 en TEST", now)
+            c.ingestSourceMessage("NOTIFICATION", "com.nequi.MobileApp", "Pagaste 9.300 en TEST", now)
+            c.appSettings.enableBadge(true)
+        }
+        ui.waitUntil(5000) { manager.activeNotifications.singleOrNull()?.notification?.number == 1 }
+        ui.onNodeWithText("1", useUnmergedTree = true).assertIsDisplayed()
+        runBlocking {
+            val candidate = db.pendingReviewDao().findRecentPending(1).single().review.candidateId!!
+            c.pendingReviewRepository.dismissCandidate(candidate)
+        }
+        ui.waitUntil(5000) { manager.activeNotifications.isEmpty() }
+        ui.onNodeWithText("1", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

@@ -225,4 +225,6 @@
     <string name="review_warning_owner">Is %1$s your account? Choose transfer or expense.</string>
     <string name="review_warning_key">Check who owns the Bre-B key %1$s before confirming.</string>
     <string name="review_warning_unknown">Unknown destination. Choose transfer or expense.</string>
+    <string name="badge_title">Pending review · %1$d</string>
+    <string name="badge_toggle">Show pending count via silent notification and supported app icons</string>
 </resources>

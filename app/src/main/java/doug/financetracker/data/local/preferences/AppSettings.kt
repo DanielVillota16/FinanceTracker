@@ -44,6 +44,12 @@ class AppSettings(
         }
     }
 
+    private val badgeKey = androidx.datastore.preferences.core.booleanPreferencesKey("pending_badge")
+    val badgeEnabled = store.data.map { it[badgeKey] ?: false }
+    suspend fun enableBadge(enabled: Boolean) {
+        store.edit { it[badgeKey] = enabled }
+    }
+
     fun observeLanguage(): Flow<AppLanguage> =
         store.data.map { AppLanguage.ofTag(it[APP_LANGUAGE]) }
 

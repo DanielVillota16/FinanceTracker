@@ -32,6 +32,8 @@ import androidx.compose.material3.TextButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -187,6 +189,7 @@ fun SettingsScreen(
             )
         }
         item {
+            PendingBadgeSetting()
             NotificationSourcesCard(
                 enabled = notificationEnabled,
                 onRefresh = { vm.refreshNotificationStatus(context.applicationContext) },
@@ -866,4 +869,23 @@ private fun AddAccountDialog(
             }
         }
     )
+}
+
+@Composable
+private fun PendingBadgeSetting() {
+    val context = LocalContext.current
+    val settings = appContainer(context).appSettings
+    val enabled by settings.badgeEnabled.collectAsStateWithLifecycle(false)
+    val scope = rememberCoroutineScope()
+    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        scope.launch { settings.enableBadge(it) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.badge_toggle), Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = enabled, onCheckedChange = {
+            if (it && android.os.Build.VERSION.SDK_INT >= 33) {
+                request.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else scope.launch { settings.enableBadge(it) }
+        })
+    }
 }

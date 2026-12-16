@@ -30,6 +30,7 @@ class FinanceTrackerApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         applyStoredAppLanguage(this, container.appSettings)
+        doug.financetracker.service.notification.PendingBadge.observe(this)
     }
 }
 
@@ -53,6 +54,7 @@ class AppContainer(app: Application) {
     val resetManager = ResetManager(db, supabaseProvider, authRepository)
     val smsSenderSettings = SmsSenderSettings.create(app)
     val appSettings = AppSettings.create(app)
+    val pendingCount = db.transactionCandidateDao().observePendingCount()
 
     val observeTransactionDetails = ObserveTransactionDetails(transactionRepository)
     val createTransaction = CreateTransaction(transactionRepository)

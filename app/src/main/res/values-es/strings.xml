@@ -223,4 +223,6 @@
     <string name="review_warning_owner">¿La cuenta %1$s es tuya? Elige transferencia o gasto.</string>
     <string name="review_warning_key">Verifica a quién pertenece la llave de Bre-B %1$s antes de confirmar.</string>
     <string name="review_warning_unknown">Destino desconocido. Elige transferencia o gasto.</string>
+    <string name="badge_title">Revisión pendiente · %1$d</string>
+    <string name="badge_toggle">Mostrar pendientes en una notificación silenciosa y en íconos compatibles</string>
 </resources>

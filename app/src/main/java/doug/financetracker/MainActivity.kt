@@ -1,6 +1,10 @@
 package doug.financetracker
 
 import android.os.Bundle
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import doug.financetracker.service.notification.PendingBadge
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -39,12 +43,20 @@ import doug.financetracker.ui.screens.transactions.TransactionsScreen
 import doug.financetracker.ui.theme.FinanceTrackerTheme
 
 class MainActivity : ComponentActivity() {
+    private val openPending = androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openPending.value = intent.action == PendingBadge.ACTION
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openPending.value = savedInstanceState == null && intent.action == PendingBadge.ACTION
         enableEdgeToEdge()
         setContent {
             FinanceTrackerTheme {
-                FinanceTrackerRoot()
+                FinanceTrackerRoot(openPending.value) { openPending.value = false }
             }
         }
     }
@@ -62,12 +74,21 @@ private enum class TopDestination(
 }
 
 @Composable
-fun FinanceTrackerRoot() {
+fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
     val snackbar = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
+
+    val count by (context.applicationContext as FinanceTrackerApp).container.pendingCount
+        .collectAsStateWithLifecycle(0)
+    androidx.compose.runtime.LaunchedEffect(openPending) {
+        if (openPending) {
+            navController.navigate(Routes.PENDING) { launchSingleTop = true }
+            consumed()
+        }
+    }
 
     // Best-effort backup sync on start. No-ops when unconfigured, signed out,
     // or offline — the app never depends on it.
@@ -86,10 +107,13 @@ fun FinanceTrackerRoot() {
                 } == true
                 item(
                     icon = {
-                        Icon(
-                            dest.icon,
-                            contentDescription = stringResource(dest.labelRes)
-                        )
+                        BadgedBox(badge = {
+                            if (dest == TopDestination.PENDING && count > 0) {
+                                Badge { Text(count.toString()) }
+                            }
+                        }) {
+                            Icon(dest.icon, contentDescription = stringResource(dest.labelRes))
+                        }
                     },
                     label = { Text(stringResource(dest.labelRes)) },
                     selected = selected,
