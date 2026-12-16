@@ -16,6 +16,8 @@ run_test() {
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm clear "$package"
+run_test -e class "$suite#customDaysAndEdit"
+adb shell pm clear "$package"
 if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]]; then
     adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
 fi

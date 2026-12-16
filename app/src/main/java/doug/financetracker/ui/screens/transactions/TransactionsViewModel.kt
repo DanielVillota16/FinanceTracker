@@ -23,6 +23,22 @@ enum class TypeFilter { ALL, EXPENSE, INCOME, TRANSFER }
 
 enum class DateFilter { ALL, TODAY, LAST_7_DAYS, LAST_30_DAYS, THIS_MONTH }
 
+data class DayRange(val start: LocalDate, val end: LocalDate) {
+    init { require(start <= end) }
+
+    fun contains(millis: Long, zone: ZoneId = ZoneId.systemDefault()) =
+        Instant.ofEpochMilli(millis).atZone(zone).toLocalDate() in start..end
+
+    // Material calendar values represent dates at UTC midnight, unlike ledger timestamps.
+    companion object {
+        fun fromPicker(start: Long, end: Long) = DayRange(
+            LocalDate.ofEpochDay(start / 86_400_000), LocalDate.ofEpochDay(end / 86_400_000)
+        )
+    }
+}
+
+private data class PeriodSelection(val preset: DateFilter = DateFilter.ALL, val range: DayRange? = null)
+
 data class TransactionsUiState(
     val items: List<TransactionDetails> = emptyList(),
     val allTags: List<Tag> = emptyList(),
@@ -30,6 +46,7 @@ data class TransactionsUiState(
     val typeFilter: TypeFilter = TypeFilter.ALL,
     val tagFilterId: Long? = null,
     val dateFilter: DateFilter = DateFilter.ALL,
+    val range: DayRange? = null,
     val totals: Money.Totals = Money.Totals()
 )
 
@@ -42,7 +59,7 @@ class TransactionsViewModel(
     private val query = MutableStateFlow("")
     private val typeFilter = MutableStateFlow(TypeFilter.ALL)
     private val tagFilterId = MutableStateFlow<Long?>(null)
-    private val dateFilter = MutableStateFlow(DateFilter.ALL)
+    private val dateFilter = MutableStateFlow(PeriodSelection())
 
     val state: StateFlow<TransactionsUiState> = combine(
         combine(observeDetails(), tagRepository.observeTags()) { items, tags -> items to tags },
@@ -58,7 +75,8 @@ class TransactionsViewModel(
             query = q,
             typeFilter = tf,
             tagFilterId = tagId,
-            dateFilter = df,
+            dateFilter = df.preset,
+            range = df.range,
             totals = Money.totalsOf(filtered.map { it.transaction })
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState())
@@ -66,13 +84,16 @@ class TransactionsViewModel(
     fun onQueryChange(value: String) { query.value = value }
     fun onTypeFilterChange(value: TypeFilter) { typeFilter.value = value }
     fun onTagFilterChange(value: Long?) { tagFilterId.value = value }
-    fun onDateFilterChange(value: DateFilter) { dateFilter.value = value }
+    fun onDateFilterChange(value: DateFilter) { dateFilter.value = PeriodSelection(value) }
+    fun selectRange(start: Long, end: Long) {
+        dateFilter.value = PeriodSelection(range = DayRange.fromPicker(start, end))
+    }
 
     fun clearFilters() {
         query.value = ""
         typeFilter.value = TypeFilter.ALL
         tagFilterId.value = null
-        dateFilter.value = DateFilter.ALL
+        dateFilter.value = PeriodSelection()
     }
 
     fun delete(id: Long) {
@@ -84,12 +105,12 @@ class TransactionsViewModel(
         q: String,
         tf: TypeFilter,
         tagId: Long?,
-        df: DateFilter
+        df: PeriodSelection
     ): Boolean {
         val t = item.transaction
         if (tf != TypeFilter.ALL && t.type != TransactionType.valueOf(tf.name)) return false
         if (tagId != null && tagId !in t.tagIds) return false
-        if (!matchesDate(t.dateTime, df)) return false
+        if (!(df.range?.contains(t.dateTime) ?: matchesDate(t.dateTime, df.preset))) return false
         if (q.isNotBlank()) {
             val needle = q.trim().lowercase()
             val haystack = listOf(t.description, t.counterparty)

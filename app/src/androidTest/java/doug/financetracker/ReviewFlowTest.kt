@@ -99,6 +99,35 @@ class ReviewFlowTest {
         ui.onNodeWithText("1", useUnmergedTree = true).assertDoesNotExist()
     }
 
+    @Test fun customDaysAndEdit() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val day = java.time.LocalDate.of(2026, 2, 28)
+        val zone = java.time.ZoneId.of("America/Bogota")
+        val range = doug.financetracker.ui.screens.transactions.DayRange.fromPicker(
+            day.toEpochDay() * 86400000L, day.plusDays(3).toEpochDay() * 86400000L
+        )
+        val start = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val after = day.plusDays(4).atStartOfDay(zone).toInstant().toEpochMilli()
+        assertTrue(!range.contains(start - 1, zone) && range.contains(start, zone))
+        assertTrue(range.contains(after - 1, zone) && !range.contains(after, zone))
+        ui.onNodeWithText(app.getString(R.string.filter_label_type)).assertDoesNotExist()
+        ui.onNodeWithText(app.getString(R.string.date_range)).performClick()
+        ui.onNodeWithText(app.getString(R.string.apply_range)).assertIsNotEnabled()
+        ui.onNodeWithText(app.getString(R.string.action_cancel)).performClick()
+        val repo = app.container.accountRepository
+        val old = runBlocking { repo.getAll().first() }
+        openTab(R.string.nav_tab_settings)
+        val edit = app.getString(R.string.edit_named, old.name)
+        ui.waitUntil(5000) { ui.onAllNodesWithContentDescription(edit).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription(edit).performClick()
+        ui.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog()))[0].performTextReplacement("Test account")
+        ui.onNodeWithText(app.getString(R.string.action_save_changes)).performClick()
+        ui.waitUntil(5000) { runBlocking { repo.getById(old.id)?.name == "Test account" } }
+        assertEquals(old.remoteId, runBlocking { repo.getById(old.id)?.remoteId })
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

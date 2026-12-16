@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,8 +31,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsFilterTest {
 
-    private class FakeTransactions : TransactionRepository {
-        override fun observeDetails(): Flow<List<TransactionDetails>> = flowOf(emptyList())
+    private class FakeTransactions(val rows: List<TransactionDetails> = emptyList()) : TransactionRepository {
+        override fun observeDetails(): Flow<List<TransactionDetails>> = flowOf(rows)
         override suspend fun getDetails(id: Long): TransactionDetails? = null
         override suspend fun create(transaction: Transaction): Long = 1L
         override suspend fun update(transaction: Transaction) = Unit
@@ -43,6 +44,35 @@ class TransactionsFilterTest {
             flowOf(listOf(Tag(id = 7L, name = "comida")))
         override suspend fun getOrCreate(name: String): Long = 7L
         override suspend fun delete(tag: Tag) = Unit
+    }
+
+    @Test fun singleLocalDayIncludesBothEdgesAndFiltersTotals() = runTest {
+        val date = java.time.LocalDate.of(2026, 3, 8)
+        val zone = java.time.ZoneId.of("America/New_York")
+        val previous = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone))
+            val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
+            val end = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val repo = FakeTransactions(listOf(start - 1, start, end - 1, end).map {
+                TransactionDetails(Transaction(type = doug.financetracker.domain.model.TransactionType.EXPENSE,
+                    amount = 150, dateTime = it))
+            })
+            val vm = TransactionsViewModel(ObserveTransactionDetails(repo), FakeTags(), DeleteTransaction(repo))
+            val watching = backgroundScope.launch { vm.state.collect {} }
+            val day = date.toEpochDay() * 86_400_000
+            vm.selectRange(day, day)
+            runCurrent()
+            assertEquals(listOf(start, end - 1), vm.state.value.items.map { it.transaction.dateTime })
+            assertEquals(300L, vm.state.value.totals.totalExpenses)
+            vm.clearFilters()
+            runCurrent()
+            assertNull(vm.state.value.range)
+            assertEquals(4, vm.state.value.items.size)
+            watching.cancel()
+        } finally {
+            java.util.TimeZone.setDefault(previous)
+        }
     }
 
     @Before

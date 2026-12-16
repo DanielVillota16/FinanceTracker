@@ -59,6 +59,18 @@ class SettingsViewModel(
         }
     }
 
+    fun editAccount(account: Account, name: String, institution: String, suffix: String) {
+        if (name.isBlank() || (suffix.isNotEmpty() && !suffix.matches(Regex("[0-9]{4}")))) return
+        viewModelScope.launch {
+            val current = accounts.getById(account.id) ?: return@launch
+            accounts.update(current.copy(
+                name = name.trim(),
+                institution = institution.trim().ifBlank { name.trim() },
+                identifierSuffix = suffix
+            ))
+        }
+    }
+
     fun deleteAccount(account: Account) {
         viewModelScope.launch { accounts.delete(account) }
     }

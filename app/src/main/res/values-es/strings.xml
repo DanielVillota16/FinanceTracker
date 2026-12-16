@@ -208,7 +208,7 @@
     <string name="settings_account_add_title">Añadir cuenta</string>
     <string name="settings_account_name">Nombre</string>
     <string name="settings_account_institution">Entidad</string>
-    <string name="settings_account_suffix">Últimos dígitos (opcional)</string>
+    <string name="settings_account_suffix">Últimos 4 dígitos (opcional)</string>
     <string name="review_warning_amount">No se pudo leer el monto.</string>
     <string name="review_warning_biller">No se pudo identificar la entidad que realizó el cobro.</string>
     <string name="review_warning_merchant">No se pudo identificar el comercio.</string>
@@ -225,4 +225,9 @@
     <string name="review_warning_unknown">Destino desconocido. Elige transferencia o gasto.</string>
     <string name="badge_title">Revisión pendiente · %1$d</string>
     <string name="badge_toggle">Mostrar pendientes en una notificación silenciosa y en íconos compatibles</string>
+    <string name="date_range">Rango de fechas</string>
+    <string name="filters_toggle">Filtros</string>
+    <string name="apply_range">Aplicar</string>
+    <string name="edit_account">Editar cuenta</string>
+    <string name="edit_named">Editar %1$s</string>
 </resources>

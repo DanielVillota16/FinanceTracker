@@ -30,6 +30,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.rememberDateRangePickerState
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +65,35 @@ fun TransactionsScreen(
         }
     )
     val state by vm.state.collectAsStateWithLifecycle()
+
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val rangeText = state.range?.let {
+        val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(context.resources.configuration.locales[0])
+        "${format.format(it.start)} – ${format.format(it.end)}"
+    }
+    if (picking) {
+        val picker = rememberDateRangePickerState(
+            initialSelectedStartDateMillis = state.range?.start?.toEpochDay()?.times(86_400_000),
+            initialSelectedEndDateMillis = state.range?.end?.toEpochDay()?.times(86_400_000)
+        )
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(enabled = picker.selectedEndDateMillis != null, onClick = {
+                    vm.selectRange(requireNotNull(picker.selectedStartDateMillis), requireNotNull(picker.selectedEndDateMillis))
+                    picking = false
+                    expanded = false
+                }) { Text(stringResource(R.string.apply_range)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) }
+            }
+        ) {
+            DateRangePicker(state = picker, modifier = Modifier.weight(1f), title = null)
+        }
+    }
 
     Scaffold(
         floatingActionButton = {
@@ -90,75 +127,90 @@ fun TransactionsScreen(
                 )
             }
             item {
-                FilterLabel(stringResource(R.string.filter_label_type))
-                // Horizontally scrollable: chips must never clip or pile up
-                // when the font scale grows.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
-                ) {
-                    TypeFilter.entries.forEach { tf ->
-                        FilterChip(
-                            selected = state.typeFilter == tf,
-                            onClick = { vm.onTypeFilterChange(tf) },
-                            leadingIcon = {
-                                // Same icon language as TransactionRow.
-                                when (tf) {
-                                    TypeFilter.EXPENSE -> Icon(
-                                        Icons.Filled.ArrowUpward,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                    TypeFilter.INCOME -> Icon(
-                                        Icons.Filled.ArrowDownward,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    TypeFilter.TRANSFER -> Icon(
-                                        Icons.Filled.SwapHoriz,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.tertiary
-                                    )
-                                    TypeFilter.ALL -> Unit
-                                }
-                            },
-                            label = { Text(typeLabel(tf)) }
-                        )
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = state.range != null,
+                        onClick = { picking = true },
+                        label = { Text(stringResource(R.string.date_range)) }
+                    )
+                    FilterChip(
+                        selected = expanded, onClick = { expanded = !expanded },
+                        label = { Text(stringResource(R.string.filters_toggle)) }
+                    )
                 }
             }
-            item {
-                FilterLabel(stringResource(R.string.filter_label_period))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
-                ) {
-                    DateFilter.entries.forEach { df ->
-                        FilterChip(
-                            selected = state.dateFilter == df,
-                            onClick = { vm.onDateFilterChange(df) },
-                            label = { Text(dateLabel(df)) }
-                        )
-                    }
-                }
-            }
-            if (state.allTags.isNotEmpty()) {
+            if (expanded) {
                 item {
-                    FilterLabel(stringResource(R.string.filter_label_tags))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    FilterLabel(stringResource(R.string.filter_label_type))
+                    // Horizontally scrollable: chips must never clip or pile up
+                    // when the font scale grows.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
                     ) {
-                        state.allTags.forEach { tag ->
+                        TypeFilter.entries.forEach { tf ->
                             FilterChip(
-                                selected = state.tagFilterId == tag.id,
-                                onClick = {
-                                    vm.onTagFilterChange(
-                                        if (state.tagFilterId == tag.id) null else tag.id
-                                    )
+                                selected = state.typeFilter == tf,
+                                onClick = { vm.onTypeFilterChange(tf) },
+                                leadingIcon = {
+                                    // Same icon language as TransactionRow.
+                                    when (tf) {
+                                        TypeFilter.EXPENSE -> Icon(
+                                            Icons.Filled.ArrowUpward,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                        TypeFilter.INCOME -> Icon(
+                                            Icons.Filled.ArrowDownward,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                        TypeFilter.TRANSFER -> Icon(
+                                            Icons.Filled.SwapHoriz,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.tertiary
+                                        )
+                                        TypeFilter.ALL -> Unit
+                                    }
                                 },
-                                label = { Text("#${tag.name}") }
+                                label = { Text(typeLabel(tf)) }
                             )
+                        }
+                    }
+                }
+                item {
+                    FilterLabel(stringResource(R.string.filter_label_period))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
+                        DateFilter.entries.forEach { df ->
+                            FilterChip(
+                                selected = state.range == null && state.dateFilter == df,
+                                onClick = { vm.onDateFilterChange(df) },
+                                label = { Text(dateLabel(df)) }
+                            )
+                        }
+                    }
+                }
+                if (state.allTags.isNotEmpty()) {
+                    item {
+                        FilterLabel(stringResource(R.string.filter_label_tags))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            state.allTags.forEach { tag ->
+                                FilterChip(
+                                    selected = state.tagFilterId == tag.id,
+                                    onClick = {
+                                        vm.onTagFilterChange(
+                                            if (state.tagFilterId == tag.id) null else tag.id
+                                        )
+                                    },
+                                    label = { Text("#${tag.name}") }
+                                )
+                            }
                         }
                     }
                 }
@@ -171,6 +223,7 @@ fun TransactionsScreen(
                 if (state.typeFilter != TypeFilter.ALL) {
                     add(context.getString(typeLabelRes(state.typeFilter)))
                 }
+                rangeText?.let { add(it) }
                 if (state.dateFilter != DateFilter.ALL) {
                     add(context.getString(dateLabelRes(state.dateFilter)))
                 }

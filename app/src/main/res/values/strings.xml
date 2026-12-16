@@ -210,7 +210,7 @@
     <string name="settings_account_add_title">Add account</string>
     <string name="settings_account_name">Name</string>
     <string name="settings_account_institution">Institution</string>
-    <string name="settings_account_suffix">Last digits (optional)</string>
+    <string name="settings_account_suffix">Last 4 digits (optional)</string>
     <string name="review_warning_amount">Amount could not be parsed.</string>
     <string name="review_warning_biller">Billed entity not identified.</string>
     <string name="review_warning_merchant">Merchant not identified.</string>
@@ -227,4 +227,9 @@
     <string name="review_warning_unknown">Unknown destination. Choose transfer or expense.</string>
     <string name="badge_title">Pending review · %1$d</string>
     <string name="badge_toggle">Show pending count via silent notification and supported app icons</string>
+    <string name="date_range">Date range</string>
+    <string name="filters_toggle">Filters</string>
+    <string name="apply_range">Apply</string>
+    <string name="edit_account">Edit account</string>
+    <string name="edit_named">Edit %1$s</string>
 </resources>

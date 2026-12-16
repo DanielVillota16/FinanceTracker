@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -82,6 +83,7 @@ fun SettingsScreen(
     val resetCounts by vm.resetCounts.collectAsStateWithLifecycle()
     val resetState by vm.resetState.collectAsStateWithLifecycle()
     val appLanguage by vm.appLanguage.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<Account?>(null) }
     var showAddAccount by remember { mutableStateOf(false) }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
@@ -142,6 +144,9 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    IconButton(onClick = { editing = account }) {
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.edit_named, account.name))
                     }
                     IconButton(onClick = { vm.deleteAccount(account) }) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.desc_delete_account, account.name))
@@ -275,6 +280,16 @@ fun SettingsScreen(
         }
     }
 
+    editing?.let { account ->
+        AddAccountDialog(
+            initial = account,
+            onDismiss = { editing = null },
+            onConfirm = { name, institution, suffix ->
+                vm.editAccount(account, name, institution, suffix)
+                editing = null
+            }
+        )
+    }
     if (showAddAccount) {
         AddAccountDialog(
             onDismiss = { showAddAccount = false },
@@ -836,22 +851,23 @@ private fun NotificationSourcesCard(
 
 @Composable
 private fun AddAccountDialog(
+    initial: Account? = null,
     onDismiss: () -> Unit,
     onConfirm: (String, String, String) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var institution by remember { mutableStateOf("") }
-    var suffix by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    var institution by remember { mutableStateOf(initial?.institution.orEmpty()) }
+    var suffix by remember { mutableStateOf(initial?.identifierSuffix.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank() && (suffix.isEmpty() || suffix.length == 4),
                 onClick = { onConfirm(name, institution, suffix) }
-            ) { Text(stringResource(R.string.action_add)) }
+            ) { Text(stringResource(if (initial == null) R.string.action_add else R.string.action_save_changes)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-        title = { Text(stringResource(R.string.settings_account_add_title)) },
+        title = { Text(stringResource(if (initial == null) R.string.settings_account_add_title else R.string.edit_account)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -863,7 +879,7 @@ private fun AddAccountDialog(
                     label = { Text(stringResource(R.string.settings_account_institution)) }, singleLine = true
                 )
                 OutlinedTextField(
-                    value = suffix, onValueChange = { suffix = it.filter(Char::isDigit).takeLast(4) },
+                    value = suffix, onValueChange = { suffix = it.filter(Char::isDigit).take(4) },
                     label = { Text(stringResource(R.string.settings_account_suffix)) }, singleLine = true
                 )
             }
