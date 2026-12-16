@@ -235,4 +235,14 @@
     <string name="overview">Resumen</string>
     <string name="net_flow">Flujo neto</string>
     <string name="activity_title">Movimientos</string>
+    <string name="chart_title">Gráfica de inicio</string>
+    <string name="chart_off">Ninguna</string>
+    <string name="chart_ring">Anillo</string>
+    <string name="chart_bars">Barras</string>
+    <string name="chart_categories">Gastos por categoría</string>
+    <string name="chart_time">Gastos del período</string>
+    <string name="chart_empty">Sin gastos en esta selección</string>
+    <string name="chart_other">Otros</string>
+    <string name="chart_none">Sin categoría</string>
+    <string name="chart_note">Cada gasto cuenta una vez, en su primera categoría por orden alfabético.</string>
 </resources>

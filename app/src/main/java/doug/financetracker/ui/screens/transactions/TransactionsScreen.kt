@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import doug.financetracker.R
+import doug.financetracker.data.local.preferences.AppSettings.Chart
 import doug.financetracker.ui.appContainer
 import doug.financetracker.ui.components.TransactionRow
 import doug.financetracker.ui.vmFactory
@@ -62,6 +63,7 @@ fun TransactionsScreen(
             TransactionsViewModel(c.observeTransactionDetails, c.tagRepository, c.deleteTransaction)
         }
     )
+    val chart by appContainer(context).appSettings.chart.collectAsStateWithLifecycle(Chart.OFF)
     val state by vm.state.collectAsStateWithLifecycle()
 
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -225,6 +227,7 @@ fun TransactionsScreen(
                     )
                 }
             }
+            if (chart != Chart.OFF) item { SpendingChart(chart, state) }
             item {
                 Text(stringResource(R.string.activity_title), Modifier.padding(top = 9.dp),
                     style = MaterialTheme.typography.titleLarge)

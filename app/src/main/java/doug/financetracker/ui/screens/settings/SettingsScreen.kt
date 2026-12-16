@@ -51,6 +51,7 @@ import doug.financetracker.FinanceTrackerApp
 import doug.financetracker.R
 import doug.financetracker.domain.model.Account
 import doug.financetracker.service.DailyBackup
+import doug.financetracker.data.local.preferences.AppSettings.Chart
 import doug.financetracker.service.notification.MonitoredPackages
 import doug.financetracker.service.notification.NotificationAccess
 import doug.financetracker.ui.appContainer
@@ -70,6 +71,7 @@ fun SettingsScreen(
             SettingsViewModel(app, c.accountRepository, c.tagRepository, c.ingestSourceMessage, c.authRepository, c.syncEngine, c.smsSenderSettings, c.resetManager, c.appSettings)
         }
     )
+    val chart by appContainer(context).appSettings.chart.collectAsStateWithLifecycle(Chart.OFF)
     val state by vm.state.collectAsStateWithLifecycle()
     val ingestResult by vm.ingestResult.collectAsStateWithLifecycle()
     val notificationEnabled by vm.notificationEnabled.collectAsStateWithLifecycle()
@@ -118,6 +120,25 @@ fun SettingsScreen(
     ) {
         item {
             Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
+        }
+        item {
+            Text(stringResource(R.string.chart_title), style = MaterialTheme.typography.titleMedium)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Chart.entries.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = chart == option, onClick = { vm.setChart(option) },
+                        shape = SegmentedButtonDefaults.itemShape(index, Chart.entries.size)
+                    ) {
+                        Text(stringResource(when (option) {
+                            Chart.OFF -> R.string.chart_off
+                            Chart.RING -> R.string.chart_ring
+                            Chart.BARS -> R.string.chart_bars
+                        }))
+                    }
+                }
+            }
+            if (chart == Chart.RING) Text(stringResource(R.string.chart_note),
+                style = MaterialTheme.typography.bodySmall)
         }
         item {
             Row(

@@ -16,6 +16,8 @@ run_test() {
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm clear "$package"
+run_test -e class "$suite#chartOptions"
+adb shell pm clear "$package"
 run_test -e class "$suite#dailySchedule"
 adb shell pm clear "$package"
 run_test -e class "$suite#customDaysAndEdit"

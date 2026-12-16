@@ -6,4 +6,6 @@ data class TransactionDetails(
     val tags: List<Tag> = emptyList(),
     val sourceAccount: Account? = null,
     val destinationAccount: Account? = null
-)
+) {
+    val primaryCategory: Tag? get() = tags.minByOrNull { it.normalizedName }
+}

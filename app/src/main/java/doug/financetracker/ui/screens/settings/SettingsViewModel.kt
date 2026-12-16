@@ -76,6 +76,10 @@ class SettingsViewModel(
         viewModelScope.launch { accounts.delete(account) }
     }
 
+    fun setChart(chart: doug.financetracker.data.local.preferences.AppSettings.Chart) {
+        viewModelScope.launch { appSettings.setChart(chart) }
+    }
+
     fun deleteTag(tag: Tag) {
         viewModelScope.launch { tags.delete(tag) }
     }

@@ -44,6 +44,15 @@ class AppSettings(
         }
     }
 
+    enum class Chart { OFF, RING, BARS }
+    private val chartKey = stringPreferencesKey("home_chart")
+    val chart = store.data.map { prefs ->
+        Chart.entries.firstOrNull { it.name == prefs[chartKey] } ?: Chart.OFF
+    }
+    suspend fun setChart(value: Chart) {
+        store.edit { it[chartKey] = value.name }
+    }
+
     private val badgeKey = androidx.datastore.preferences.core.booleanPreferencesKey("pending_badge")
     val badgeEnabled = store.data.map { it[badgeKey] ?: false }
     suspend fun enableBadge(enabled: Boolean) {

@@ -8,6 +8,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
+import doug.financetracker.domain.model.Transaction
+import doug.financetracker.domain.model.TransactionType
+import doug.financetracker.data.local.preferences.AppSettings.Chart
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 
 class ReviewFlowTest {
@@ -154,6 +158,37 @@ class ReviewFlowTest {
             daily.disable(app)
         }
         assertEquals(null, scheduler.getPendingJob(daily.ID))
+    }
+
+    @Test fun chartOptions() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val c = app.container
+        runBlocking {
+            assertEquals(Chart.OFF, c.appSettings.chart.first())
+            val account = c.accountRepository.getAll().first().id
+            val cats = listOf("Food", "Transport", "Rent")
+            listOf(12500L, 18600L, 156000L, 44500L, 97000L, 113200L).forEachIndexed { i, amount ->
+                c.transactionRepository.create(Transaction(
+                    type = TransactionType.EXPENSE, amount = amount,
+                    dateTime = System.currentTimeMillis() - i * 86400000L,
+                    sourceAccountId = account, counterparty = cats[i % 3],
+                    tagIds = listOf(c.tagRepository.getOrCreate(cats[i % 3]))
+                ))
+            }
+        }
+        fun choose(label: Int, chart: Chart) {
+            openTab(R.string.nav_tab_settings)
+            ui.onNodeWithText(app.getString(label)).performClick()
+            ui.waitUntil(5000) { runBlocking { c.appSettings.chart.first() == chart } }
+            openTab(R.string.nav_tab_home)
+        }
+        choose(R.string.chart_ring, Chart.RING)
+        ui.onNodeWithText(app.getString(R.string.chart_categories)).assertExists()
+        choose(R.string.chart_bars, Chart.BARS)
+        ui.onNodeWithText(app.getString(R.string.chart_time)).assertExists()
+        choose(R.string.chart_off, Chart.OFF)
+        ui.onNodeWithText(app.getString(R.string.chart_time)).assertDoesNotExist()
     }
 
     @Test fun navigateToAdd() {
