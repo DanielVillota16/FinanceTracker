@@ -188,7 +188,7 @@
     <string name="settings_reset_check_remote">Also delete my remote backup</string>
     <string name="settings_reset_remote_warning">Remote backup stays. Re-synced transactions will appear twice remotely — wipe it now or don\'t sync.</string>
     <string name="settings_reset_not_signed_in">Not signed in: only local data will be deleted.</string>
-    <string name="settings_reset_phrase_label">Type %1$s to confirm</string>
+    <string name="settings_reset_phrase_label">Type \"%1$s\" to confirm</string>
     <string name="settings_reset_phrase_value">delete my data</string>
 
     <!-- Settings: test ingestion -->

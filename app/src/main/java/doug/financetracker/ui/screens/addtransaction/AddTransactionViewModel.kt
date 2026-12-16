@@ -214,6 +214,7 @@ class AddTransactionViewModel(
 
     fun save() {
         val s = formOnly.value
+        if (s.isSaving || s.saved) return
         val amount = parseAmountToPesos(s.amountText)
         if (amount == null) {
             formOnly.update { it.copy(amountInvalid = true) }
@@ -235,7 +236,7 @@ class AddTransactionViewModel(
             formOnly.update { it.copy(accountError = accountError) }
             return
         }
-        formOnly.update { it.copy(isSaving = true, formError = null) }
+        if (!formOnly.compareAndSet(s, s.copy(isSaving = true, formError = null))) return
         viewModelScope.launch {
             try {
                 pendingRepo.atomic {

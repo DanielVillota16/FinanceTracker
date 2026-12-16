@@ -35,6 +35,27 @@ class ReviewFlowTest {
         }
     }
 
+    @Test fun doubleSave() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val c = app.container
+        val vm = doug.financetracker.ui.screens.addtransaction.AddTransactionViewModel(
+            null, null, c.transactionRepository, c.tagRepository, c.accountRepository, c.pendingReviewRepository
+        )
+        val account = runBlocking { c.accountRepository.getAll().first() }
+        val before = runBlocking { db.transactionDao().count() }
+        ui.runOnIdle {
+            vm.onSourceAccountChange(account.id)
+            vm.onAmountChange("12345")
+            repeat(2) { vm.save() }
+        }
+        ui.waitUntil(5000) { runBlocking { db.transactionDao().count() > before } }
+        ui.runOnIdle { vm.save() }
+        assertEquals(before + 1, runBlocking { db.transactionDao().count() })
+        assertTrue(app.getString(R.string.settings_reset_phrase_label, "abc").contains("\"abc\""))
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

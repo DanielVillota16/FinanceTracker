@@ -16,6 +16,8 @@ run_test() {
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm clear "$package"
+run_test -e class "$suite#doubleSave"
+adb shell pm clear "$package"
 run_test -e class "$suite#navigateToAdd,$suite#purchaseRequiresExplicitConfirmation"
 adb shell pm grant "$package" android.permission.RECEIVE_SMS
 adb shell pm grant "$package" android.permission.READ_SMS

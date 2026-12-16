@@ -186,7 +186,7 @@
     <string name="settings_reset_check_remote">También eliminar mi copia de seguridad remota</string>
     <string name="settings_reset_remote_warning">La copia remota se conserva. Las transacciones que vuelvas a sincronizar aparecerán duplicadas — elimínala ahora o no sincronices.</string>
     <string name="settings_reset_not_signed_in">Sin sesión iniciada: solo se eliminarán los datos locales.</string>
-    <string name="settings_reset_phrase_label">Escribe %1$s para confirmar</string>
+    <string name="settings_reset_phrase_label">Escribe \"%1$s\" para confirmar</string>
     <string name="settings_reset_phrase_value">eliminar mis datos</string>
 
     <!-- Settings: test ingestion -->
