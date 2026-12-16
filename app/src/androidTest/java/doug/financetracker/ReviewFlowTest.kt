@@ -71,8 +71,15 @@ class ReviewFlowTest {
             val rows = db.pendingReviewDao().findRecentPending(5)
             assertEquals(2, rows.size)
             assertEquals(1, rows.map { it.review.candidateId }.distinct().size)
+            ingest("NOTIFICATION", pkg, "Envío de plata exitoso\nTe contamos que el envío de plata por \$8.000 fue exitoso.", now)
+            ingest("NOTIFICATION", pkg, "Te enviaron plata por Bre-B\nTe enviaron \$300.000. Entra a tu app y revisa tu saldo.", now)
+            ingest("NOTIFICATION", pkg, "Tu plata llegó con éxito 💜\nEnvío exitoso, la plata ya está en el Nequi destino.", now)
+            val amounts = db.pendingReviewDao().findRecentPending(6).map {
+                app.container.pendingReviewRepository.getItem(it.review.id)?.parsed?.amountPesos
+            }
+            assertEquals(listOf(300000L, 8000L, 9300L, 9300L), amounts)
             ingest("NOTIFICATION", pkg, "Recibiste \$50.000 de AMIGA", now)
-            assertEquals(2, db.pendingReviewDao().findRecentPending(5).map { it.review.candidateId }.distinct().size)
+            assertEquals(4, db.pendingReviewDao().findRecentPending(5).map { it.review.candidateId }.distinct().size)
             assertEquals(0, db.transactionDao().count())
         }
     }
