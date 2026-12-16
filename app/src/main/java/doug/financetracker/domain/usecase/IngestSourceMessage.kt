@@ -37,7 +37,8 @@ class IngestSourceMessage(
         sourceIdentifier: String,
         rawContent: String,
         eventTime: Long? = null,
-        receivedAt: Long = System.currentTimeMillis()
+        receivedAt: Long = System.currentTimeMillis(),
+        inboxReceiptTime: Long? = null
     ): Result {
         val fingerprint = SourceFingerprinter.fingerprint(
             sourceType, sourceIdentifier, rawContent, eventTime
@@ -62,7 +63,14 @@ class IngestSourceMessage(
                 result = Result.Duplicate(it.id)
                 return@withTransaction
             }
-            var eventId = db.sourceEventDao().insertIgnore(
+            if (sourceType == "SMS" && inboxReceiptTime != null && inboxReceiptTime != eventTime) {
+                val legacy = SourceFingerprinter.fingerprint(sourceType, sourceIdentifier, rawContent, inboxReceiptTime)
+                db.sourceEventDao().getByFingerprint(legacy)?.let {
+                    result = Result.Duplicate(it.id)
+                    return@withTransaction
+                }
+            }
+            val eventId = db.sourceEventDao().insertIgnore(
                 SourceEventEntity(
                     sourceType = sourceType,
                     sourceIdentifier = sourceIdentifier,

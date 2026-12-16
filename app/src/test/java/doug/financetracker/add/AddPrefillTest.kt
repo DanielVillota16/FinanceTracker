@@ -71,6 +71,7 @@ class AddPrefillTest {
     }
 
     private class FakePending(val item: PendingItem) : PendingReviewRepository {
+        override suspend fun <T> atomic(block: suspend () -> T): T = block()
         override fun observePending(): Flow<List<PendingItem>> = flowOf(listOf(item))
         override fun observeCandidates(): Flow<List<PendingCandidate>> = flowOf(emptyList())
         override suspend fun getItem(id: Long): PendingItem? = item.takeIf { it.id == id }

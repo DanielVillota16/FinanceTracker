@@ -54,6 +54,7 @@ class ConfirmPendingItemTest {
     }
 
     private class FakePending(val items: MutableMap<Long, PendingItem>) : PendingReviewRepository {
+        override suspend fun <T> atomic(block: suspend () -> T): T = block()
         val confirmed = mutableListOf<Pair<Long, Long>>()
         val dismissed = mutableListOf<Long>()
         val dismissedCandidates = mutableListOf<Long>()

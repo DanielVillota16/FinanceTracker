@@ -238,51 +238,53 @@ class AddTransactionViewModel(
         formOnly.update { it.copy(isSaving = true, formError = null) }
         viewModelScope.launch {
             try {
-                val typedTagNames = s.tagText.split(",", ";")
-                    .map { it.trim().trimStart('#') }
-                    .filter { it.isNotEmpty() }
-                val typedIds = if (typedTagNames.isEmpty()) {
-                    emptyList()
-                } else {
-                    val roomRepo = transactions as? RoomTransactionRepository
-                    if (roomRepo != null) roomRepo.resolveTagNames(typedTagNames)
-                    else s.selectedTagIds.toList()
-                }
-                val tagIds = (s.selectedTagIds + typedIds).distinct()
-                val dateTime = combineDateAndTime(s.dateMillis, s.hour, s.minute)
-                if (s.isEditMode && editId != null && editId >= 0) {
-                    val current = transactions.getDetails(editId)?.transaction
-                    val base = current ?: Transaction(
-                        type = s.type, amount = amount, dateTime = dateTime
-                    )
-                    transactions.update(
-                        base.copy(
-                            type = s.type,
-                            amount = amount,
-                            dateTime = dateTime,
-                            description = s.description.trim(),
-                            counterparty = s.counterparty.trim(),
-                            sourceAccountId = if (s.type == TransactionType.INCOME) null else s.sourceAccountId,
-                            destinationAccountId = if (s.type == TransactionType.EXPENSE) null else s.destinationAccountId,
-                            tagIds = tagIds
+                pendingRepo.atomic {
+                    val typedTagNames = s.tagText.split(",", ";")
+                        .map { it.trim().trimStart('#') }
+                        .filter { it.isNotEmpty() }
+                    val typedIds = if (typedTagNames.isEmpty()) {
+                        emptyList()
+                    } else {
+                        val roomRepo = transactions as? RoomTransactionRepository
+                        if (roomRepo != null) roomRepo.resolveTagNames(typedTagNames)
+                        else s.selectedTagIds.toList()
+                    }
+                    val tagIds = (s.selectedTagIds + typedIds).distinct()
+                    val dateTime = combineDateAndTime(s.dateMillis, s.hour, s.minute)
+                    if (s.isEditMode && editId != null && editId >= 0) {
+                        val current = transactions.getDetails(editId)?.transaction
+                        val base = current ?: Transaction(
+                            type = s.type, amount = amount, dateTime = dateTime
                         )
-                    )
-                } else {
-                    val newId = transactions.create(
-                        Transaction(
-                            type = s.type,
-                            amount = amount,
-                            dateTime = dateTime,
-                            description = s.description.trim(),
-                            counterparty = s.counterparty.trim(),
-                            sourceAccountId = if (s.type == TransactionType.INCOME) null else s.sourceAccountId,
-                            destinationAccountId = if (s.type == TransactionType.EXPENSE) null else s.destinationAccountId,
-                            tagIds = tagIds
+                        transactions.update(
+                            base.copy(
+                                type = s.type,
+                                amount = amount,
+                                dateTime = dateTime,
+                                description = s.description.trim(),
+                                counterparty = s.counterparty.trim(),
+                                sourceAccountId = if (s.type == TransactionType.INCOME) null else s.sourceAccountId,
+                                destinationAccountId = if (s.type == TransactionType.EXPENSE) null else s.destinationAccountId,
+                                tagIds = tagIds
+                            )
                         )
-                    )
-                    // Saving from a pending item converts it: link evidence, leave queue.
-                    if (pendingId != null && pendingId >= 0) {
-                        pendingRepo.confirm(pendingId, newId)
+                    } else {
+                        val newId = transactions.create(
+                            Transaction(
+                                type = s.type,
+                                amount = amount,
+                                dateTime = dateTime,
+                                description = s.description.trim(),
+                                counterparty = s.counterparty.trim(),
+                                sourceAccountId = if (s.type == TransactionType.INCOME) null else s.sourceAccountId,
+                                destinationAccountId = if (s.type == TransactionType.EXPENSE) null else s.destinationAccountId,
+                                tagIds = tagIds
+                            )
+                        )
+                        // Saving from a pending item converts it: link evidence, leave queue.
+                        if (pendingId != null && pendingId >= 0) {
+                            pendingRepo.confirm(pendingId, newId)
+                        }
                     }
                 }
                 formOnly.update { it.copy(isSaving = false, saved = true) }

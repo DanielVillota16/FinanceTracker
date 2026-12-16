@@ -20,7 +20,6 @@ import doug.financetracker.data.local.entity.TagEntity
 import doug.financetracker.data.local.entity.TransactionCandidateEntity
 import doug.financetracker.data.local.entity.TransactionEntity
 import doug.financetracker.data.local.entity.TransactionTagCrossRef
-import java.util.concurrent.Executors
 
 @Database(
     entities = [
@@ -70,23 +69,20 @@ abstract class FinanceDatabase : RoomDatabase() {
         private class SeedCallback : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 super.onCreate(db)
-                // Room executes this on the main thread by default; push seeding off-thread
-                // and insert directly via SQL to avoid needing DAO instances here.
-                Executors.newSingleThreadExecutor().execute {
-                    val now = System.currentTimeMillis()
-                    val defaults = listOf(
-                        Triple("Bancolombia", "Bancolombia", ""),
-                        Triple("Nequi", "Nequi", ""),
-                        Triple("DAVIbank", "DAVIbank", ""),
-                        Triple("BBVA", "BBVA", ""),
-                        Triple("Cash", "Cash", "CASH")
+                // Seed within the creation transaction, before any reader sees the database.
+                val now = System.currentTimeMillis()
+                val defaults = listOf(
+                    Triple("Bancolombia", "Bancolombia", ""),
+                    Triple("Nequi", "Nequi", ""),
+                    Triple("DAVIbank", "DAVIbank", ""),
+                    Triple("BBVA", "BBVA", ""),
+                    Triple("Cash", "Cash", "CASH")
+                )
+                for ((name, institution, type) in defaults) {
+                    db.execSQL(
+                        "INSERT INTO accounts (name, institution, accountType, identifierSuffix, isOwnedByUser, createdAt, syncStatus, updatedAt) VALUES (?, ?, ?, '', 1, ?, 'PENDING_UPLOAD', ?)",
+                        arrayOf(name, institution, type, now, now)
                     )
-                    for ((name, institution, type) in defaults) {
-                        db.execSQL(
-                            "INSERT INTO accounts (name, institution, accountType, identifierSuffix, isOwnedByUser, createdAt, syncStatus, updatedAt) VALUES (?, ?, ?, '', 1, ?, 'PENDING_UPLOAD', ?)",
-                            arrayOf(name, institution, type, now, now)
-                        )
-                    }
                 }
             }
         }

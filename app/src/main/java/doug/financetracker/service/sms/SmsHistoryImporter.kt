@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  */
 object SmsHistoryImporter {
 
-    data class SmsRow(val sender: String, val body: String, val dateMillis: Long)
+    data class SmsRow(val sender: String, val body: String, val dateMillis: Long, val sentMillis: Long? = null)
 
     data class Result(
         val examined: Int = 0,
@@ -50,7 +50,10 @@ object SmsHistoryImporter {
                 sourceType = "SMS",
                 sourceIdentifier = row.sender,
                 rawContent = row.body,
-                eventTime = row.dateMillis
+                // Live delivery uses the SMSC timestamp. Also match older imports
+                // which fingerprinted the inbox receipt time instead.
+                eventTime = row.sentMillis ?: row.dateMillis,
+                inboxReceiptTime = row.dateMillis
             )
         }
     }
@@ -61,7 +64,7 @@ object SmsHistoryImporter {
         return try {
             context.contentResolver.query(
                 Telephony.Sms.Inbox.CONTENT_URI,
-                arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE),
+                arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.DATE_SENT),
                 if (since == null) null else "${Telephony.Sms.DATE} >= ?",
                 if (since == null) null else arrayOf(since.toString()),
                 "${Telephony.Sms.DATE} ASC"
@@ -69,13 +72,15 @@ object SmsHistoryImporter {
                 val addressIdx = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
                 val bodyIdx = cursor.getColumnIndexOrThrow(Telephony.Sms.BODY)
                 val dateIdx = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+                val sentIdx = cursor.getColumnIndex(Telephony.Sms.DATE_SENT)
                 buildList {
                     while (cursor.moveToNext()) {
                         add(
                             SmsRow(
                                 sender = cursor.getString(addressIdx).orEmpty(),
                                 body = cursor.getString(bodyIdx).orEmpty(),
-                                dateMillis = cursor.getLong(dateIdx)
+                                dateMillis = cursor.getLong(dateIdx),
+                                sentMillis = if (sentIdx < 0) null else cursor.getLong(sentIdx).takeIf { it > 0 }
                             )
                         )
                     }

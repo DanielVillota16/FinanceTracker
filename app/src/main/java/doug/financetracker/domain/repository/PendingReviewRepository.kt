@@ -5,6 +5,7 @@ import doug.financetracker.domain.model.PendingItem
 import kotlinx.coroutines.flow.Flow
 
 interface PendingReviewRepository {
+    suspend fun <T> atomic(block: suspend () -> T): T
     fun observePending(): Flow<List<PendingItem>>
     /** Candidates group correlated members; the UI works in these units. */
     fun observeCandidates(): Flow<List<PendingCandidate>>

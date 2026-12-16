@@ -139,4 +139,30 @@ class DatabasePipelineTest {
         assertEquals("Bancolombia", details.sourceAccount?.name)
         assertEquals("Nequi", details.destinationAccount?.name)
     }
+
+    private val example = "Bancolombia: Compraste \$29.000,00 en TEST con tu T.Deb *8494, el 21/09/2026 a las 08:27. Estamos cerca"
+    @Test fun reimportAfterConfirmationWithDifferentReceiptTimeStaysClosed() = runTest {
+        val item = (ingest("SMS", "85540", example, eventTime = 1000L)) as IngestSourceMessage.Result.Created
+        confirm.confirm(item.pendingId)
+        ingest("SMS", "85540", example, eventTime = 1000L, inboxReceiptTime = 2000L)
+        assertEquals(0, pending.observeCandidates().first().size)
+    }
+    @Test fun legacyReceiptAndDistinctPurchases() = runTest {
+        ingest("SMS", "85540", example, eventTime = 2000L)
+        assertTrue(ingest("SMS", "85540", example, eventTime = 1000L,
+            inboxReceiptTime = 2000L) is IngestSourceMessage.Result.Duplicate)
+        assertTrue(ingest("SMS", "85540", example, eventTime = 3000L,
+            inboxReceiptTime = 4000L) is IngestSourceMessage.Result.Created)
+    }
+
+    @Test fun retryingInterruptedConfirmationCreatesOnlyOneTransaction() = runTest {
+        val id = (ingest("SMS", "85540", example, eventTime = 1000L) as IngestSourceMessage.Result.Created).pendingId
+        val failing = object : doug.financetracker.domain.repository.PendingReviewRepository by pending {
+            override suspend fun confirm(id: Long, linkedTransactionId: Long) { error("simulated failure") }
+        }
+        val failure = runCatching { ConfirmPendingItem(failing,transactions,RoomAccountRepository(db)).confirm(id) }.exceptionOrNull()
+        assertEquals("simulated failure",failure?.message)
+        confirm.confirm(id)
+        assertEquals(1, db.transactionDao().getAllWithTags().size)
+    }
 }

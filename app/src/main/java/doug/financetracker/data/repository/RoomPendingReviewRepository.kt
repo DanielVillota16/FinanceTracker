@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.map
 class RoomPendingReviewRepository(
     private val db: FinanceDatabase
 ) : PendingReviewRepository {
+    override suspend fun <T> atomic(block: suspend () -> T): T = db.withTransaction { block() }
 
     private val reviews get() = db.pendingReviewDao()
     private val candidates get() = db.transactionCandidateDao()
@@ -83,7 +84,8 @@ class RoomPendingReviewRepository(
      */
     override suspend fun confirm(id: Long, linkedTransactionId: Long) {
         db.withTransaction {
-            val row = reviews.getWithSource(id) ?: return@withTransaction
+            val row = requireNotNull(reviews.getWithSource(id))
+            check(row.review.status == PendingStatus.PENDING.name) { "Review is already closed" }
             val now = System.currentTimeMillis()
             val candidateId = row.review.candidateId
             if (candidateId == null) {

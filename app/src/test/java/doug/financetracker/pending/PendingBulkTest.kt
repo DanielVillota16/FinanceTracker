@@ -65,6 +65,7 @@ class PendingBulkTest {
     }
 
     private class FakePending(val candidates: List<PendingCandidate>) : PendingReviewRepository {
+        override suspend fun <T> atomic(block: suspend () -> T): T = block()
         val dismissed = mutableListOf<Long>()
         override fun observePending(): Flow<List<PendingItem>> =
             flowOf(candidates.flatMap { it.members })

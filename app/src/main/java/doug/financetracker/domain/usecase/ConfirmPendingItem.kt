@@ -30,7 +30,11 @@ class ConfirmPendingItem(
 
     class NeedsAccountSelection(message: String) : Exception(message)
 
-    suspend fun confirm(pendingId: Long): Long {
+    suspend fun confirm(pendingId: Long): Long = pendingRepo.atomic {
+        confirmWithinTransaction(pendingId)
+    }
+
+    private suspend fun confirmWithinTransaction(pendingId: Long): Long {
         val item = pendingRepo.getItem(pendingId)
             ?: throw IllegalArgumentException("Pending item $pendingId not found")
         require(item.status == PendingStatus.PENDING) { "Item is no longer pending" }
