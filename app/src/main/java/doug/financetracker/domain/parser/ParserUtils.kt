@@ -8,19 +8,23 @@ import java.time.format.DateTimeFormatter
 /** Shared deterministic helpers for the institution parsers. Internal — not public API. */
 internal object ParserUtils {
 
-    private val ZONE: ZoneId = ZoneId.systemDefault()
+    private val ZONE: ZoneId get() = ZoneId.systemDefault()
+
+    private fun strict(pattern: String) = DateTimeFormatter.ofPattern(pattern)
+        .withResolverStyle(java.time.format.ResolverStyle.STRICT)
 
     private val DATE_TIME_FORMATS = listOf(
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
-        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"),
-        DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm"),
-        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+        strict("uuuu-MM-dd HH:mm"),
+        strict("uuuu-MM-dd HH:mm:ss"),
+        strict("dd/MM/uuuu HH:mm"),
+        strict("dd-MM-uuuu HH:mm"),
+        strict("dd-MM-uuuu HH:mm:ss"),
+        strict("dd/MM/uuuu HH:mm:ss")
     )
     private val DATE_FORMATS = listOf(
-        DateTimeFormatter.ofPattern("yyyy-MM-dd"),
-        DateTimeFormatter.ofPattern("dd/MM/yyyy"),
-        DateTimeFormatter.ofPattern("dd-MM-yyyy")
+        strict("uuuu-MM-dd"),
+        strict("dd/MM/uuuu"),
+        strict("dd-MM-uuuu")
     )
 
     // Matches "2026-05-22 08:30", "21/09/2026 08:27", "21/09/2026 a las 08:27",

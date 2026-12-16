@@ -26,29 +26,33 @@ object AccountResolver {
         institution: String? = null
     ): Account? {
         if (hint == null) return null
+        val owned = allAccounts.filter { it.isOwnedByUser }
         if (hint.isCash) {
-            return allAccounts.firstOrNull { it.accountType == "CASH" && it.isOwnedByUser }
-                ?: allAccounts.firstOrNull {
-                    it.name.equals("Cash", ignoreCase = true) && it.isOwnedByUser
-                }
+            val cash = owned.filter { it.accountType == "CASH" }
+            return if (cash.isEmpty()) owned.singleOrNull { it.name.equals("Cash", true) }
+            else cash.singleOrNull()
         }
+        // Wallet identifies the channel, not the issuing bank.
+        val bank = institution?.takeIf { it.isNotBlank() && !it.equals("Google Wallet", true) }
         if (hint.lastDigits.isNotEmpty()) {
-            allAccounts.firstOrNull {
-                it.identifierSuffix == hint.lastDigits && it.isOwnedByUser
-            }?.let { return it }
-        }
-        institution?.takeIf { it.isNotBlank() }?.let { inst ->
-            val owned = allAccounts.filter {
-                it.institution.equals(inst, ignoreCase = true) && it.isOwnedByUser
+            val matches = allAccounts.filter { it.identifierSuffix == hint.lastDigits }
+            if (matches.isNotEmpty()) {
+                val sameBank = matches.filter { bank == null || it.institution.equals(bank, true) }
+                return sameBank.singleOrNull()?.takeIf { it.isOwnedByUser }
             }
-            if (owned.size == 1) return owned.single()
         }
-        // Label-only hints (e.g. "Nequi") match by institution or account name.
-        hint.label?.takeIf { it.isNotBlank() }?.let { label ->
-            allAccounts.firstOrNull {
-                (it.institution.equals(label, ignoreCase = true) ||
-                    it.name.equals(label, ignoreCase = true)) && it.isOwnedByUser
-            }?.let { return it }
+        if (bank != null) {
+            val matches = owned.filter { it.institution.equals(bank, true) }
+            if (matches.isNotEmpty()) return matches.singleOrNull()?.takeIf {
+                hint.lastDigits.isEmpty() || it.identifierSuffix.isBlank()
+            }
+        }
+        if (hint.lastDigits.isEmpty()) {
+            hint.label?.takeIf { it.isNotBlank() }?.let { label ->
+                return owned.singleOrNull {
+                    it.institution.equals(label, true) || it.name.equals(label, true)
+                }
+            }
         }
         return null
     }

@@ -81,7 +81,7 @@ abstract class FinanceDatabase : RoomDatabase() {
                 for ((name, institution, type) in defaults) {
                     db.execSQL(
                         "INSERT INTO accounts (name, institution, accountType, identifierSuffix, isOwnedByUser, createdAt, syncStatus, updatedAt) VALUES (?, ?, ?, '', 1, ?, 'PENDING_UPLOAD', ?)",
-                        arrayOf(name, institution, type, now, now)
+                        arrayOf<Any>(name, institution, type, now, now)
                     )
                 }
             }

@@ -36,7 +36,7 @@ Added after on-device tagless duplicates (`fbfe8c2`): remote IDs are assigned lo
 
 ## LWW with local-wins ties; remote deletes never applied [CONFIRMED]
 
-`SyncDecisions`: pending/error→Push; remote>local→ApplyRemote; else Keep. Local deletes replay via tombstones; remote deletions are ignored (documented backup semantics, not two-way sync).
+`SyncDecisions`: remote>local→ApplyRemote; pending/error→Push; else Keep. Local deletes replay via tombstones; remote deletions are ignored (documented backup semantics, not two-way sync).
 
 ## Institution fallback + no silent defaults [CONFIRMED]
 

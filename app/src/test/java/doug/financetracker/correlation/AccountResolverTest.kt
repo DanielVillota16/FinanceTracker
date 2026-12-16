@@ -25,6 +25,20 @@ class AccountResolverTest {
         identifierSuffix = "1111", isOwnedByUser = false
     )
 
+    @Test fun walletMatchesUniqueIssuerBySuffix() {
+        assertEquals(bancolombia, AccountResolver.resolve(
+            AccountHint("8494"), listOf(bancolombia, nequi), "Google Wallet"
+        ))
+    }
+
+    @Test fun conflictingSuffixNeverFallsBackToAnotherAccount() {
+        val accounts = listOf(bancolombia, nequi, external)
+        assertNull(AccountResolver.resolve(AccountHint("1111"), accounts, "Bancolombia"))
+        assertNull(AccountResolver.resolve(AccountHint("8494"), accounts, "Nequi"))
+        assertNull(AccountResolver.resolve(AccountHint("9999"), accounts, "Bancolombia"))
+        assertNull(AccountResolver.resolve(AccountHint("8494"), accounts + bancolombia.copy(id = 5)))
+    }
+
     @Test
     fun `exact suffix wins`() {
         assertEquals(

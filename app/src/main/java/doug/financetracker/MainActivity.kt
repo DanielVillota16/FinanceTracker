@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class TopDestination(
-    @androidx.annotation.StringRes val labelRes: Int,
+    @param:androidx.annotation.StringRes val labelRes: Int,
     val icon: ImageVector,
     val route: String
 ) {

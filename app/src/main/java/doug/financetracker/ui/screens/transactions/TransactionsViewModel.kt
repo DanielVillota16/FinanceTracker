@@ -45,20 +45,12 @@ class TransactionsViewModel(
     private val dateFilter = MutableStateFlow(DateFilter.ALL)
 
     val state: StateFlow<TransactionsUiState> = combine(
-        observeDetails(),
-        tagRepository.observeTags(),
+        combine(observeDetails(), tagRepository.observeTags()) { items, tags -> items to tags },
         query,
         typeFilter,
         tagFilterId,
         dateFilter
-    ) { args ->
-        @Suppress("UNCHECKED_CAST")
-        val all = args[0] as List<TransactionDetails>
-        val tags = args[1] as List<Tag>
-        val q = args[2] as String
-        val tf = args[3] as TypeFilter
-        val tagId = args[4] as Long?
-        val df = args[5] as DateFilter
+    ) { (all, tags), q, tf, tagId, df ->
         val filtered = all.filter { matches(it, q, tf, tagId, df) }
         TransactionsUiState(
             items = filtered,

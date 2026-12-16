@@ -25,6 +25,7 @@ class SmsReceiver : BroadcastReceiver() {
         val messages = try {
             Telephony.Sms.Intents.getMessagesFromIntent(intent)
         } catch (_: Exception) {
+            android.util.Log.w("FinanceCapture", "SMS decoding failed")
             return
         } ?: return
         if (messages.isEmpty()) return
@@ -54,7 +55,7 @@ class SmsReceiver : BroadcastReceiver() {
                     eventTime = eventTime
                 )
             } catch (_: Exception) {
-                // Drop one SMS rather than crash delivery.
+                android.util.Log.w("FinanceCapture", "SMS ingestion failed. Retry via inbox import.")
             } finally {
                 pending.finish()
             }

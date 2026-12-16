@@ -26,3 +26,6 @@ for attempt in {1..20}; do
     sleep 1
 done
 run_test -e liveSms true -e since "$since" -e class "$suite#deliveredSmsIsNotReimported"
+if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]]; then
+    run_test -e class "$suite#spanishReviewAfterRecreation"
+fi

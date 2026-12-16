@@ -53,11 +53,11 @@ class FinanceNotificationListener : NotificationListenerService() {
                         eventTime = posted.postTime
                     )
                 } catch (_: Exception) {
-                    // Drop one event rather than crash the listener.
+                    android.util.Log.w("FinanceCapture", "Notification ingestion failed")
                 }
             }
         } catch (_: Exception) {
-            // Never propagate out of the system callback.
+            android.util.Log.w("FinanceCapture", "Notification decoding failed")
         }
     }
 

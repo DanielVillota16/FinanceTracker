@@ -41,7 +41,7 @@ Pure `object` scorers in `domain/correlation/`: `PurchaseCorrelation` (same amou
 
 ## Data layer
 
-- Room `FinanceDatabase` v5, 8 entities, `exportSchema=true`, schemas in `app/schemas/`, explicit `Migrations.ALL` (1→5), no destructive fallback, `SeedCallback` inserts 5 default accounts off-thread.
+- Room `FinanceDatabase` v5, 8 entities, `exportSchema=true`, schemas in `app/schemas/`, explicit `Migrations.ALL` (1→5), no destructive fallback, `SeedCallback` inserts 5 default accounts in the creation transaction.
 - DAOs: `AccountDao`, `TransactionDao` (+`TransactionWithTags` relation), `TagDao`, `SourceEventDao` (`insertIgnore`), `PendingReviewDao` (+`PendingReviewWithSource`, candidate link/confirm/dismiss batch queries), `TransactionCandidateDao` (`markTransfer`), `SyncTombstoneDao`.
 - Mappers: `Mappers.kt` (account/tx/tag, tolerant `SyncStatus` fallback), `PendingMappers.kt` (U+001F-joined lists, hint mapping).
 - Preferences (DataStore, never synced): `AppSettings` (app_language, `LocaleManager` API 33+), `SmsSenderSettings` (extra_sms_senders set).
@@ -49,7 +49,7 @@ Pure `object` scorers in `domain/correlation/`: `PurchaseCorrelation` (same amou
 
 ## Remote
 
-`data/remote/supabase/`: `SupabaseProvider` (BuildConfig URL/key, base URL strip, null when unconfigured), `AuthRepository` (email signUp/signIn/signOut, session flows), `RemoteModels` (snake_case DTOs, client UUIDs, no evidence types), `SyncDecisions` (pending/error→Push, remote>local→ApplyRemote, else Keep), `SyncEngine` (tombstones → push with claim-before-write + natural-key adoption + wholesale link rewrite → pull with adoption; per-row error isolation; `SessionExpired` guard via `retrieveUserForCurrentSession`; remote deletes never applied), `ResetManager` (phrase gate, local wipe+reseed+signout, optional remote wipe FK-order first).
+`data/remote/supabase/`: `SupabaseProvider` (BuildConfig URL/key, base URL strip, null when unconfigured), `AuthRepository` (email signUp/signIn/signOut, session flows), `RemoteModels` (snake_case DTOs, client UUIDs, no evidence types), `SyncDecisions` (remote>local→ApplyRemote, pending/error→Push, else Keep), `SyncEngine` (tombstones → push with claim-before-write + natural-key adoption + conditional atomic link rewrite → paginated pull with adoption; per-row error isolation; `SessionExpired` guard via `retrieveUserForCurrentSession`; remote deletes never applied), `ResetManager` (phrase gate, local wipe+reseed+signout, optional remote wipe FK-order first).
 SQL: `supabase/migrations/20260925000000_finance_tracker_sync.sql` — uuid PKs, `owner_id DEFAULT auth.uid()`, owner-only RLS (links via EXISTS on both ends), `tags UNIQUE(owner_id,name)`.
 
 ## Services (thin forwarders)

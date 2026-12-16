@@ -46,7 +46,7 @@ util/  Format.kt (dates, COP parsing)
 
 ```bash
 ./gradlew :app:assembleDebug            # build
-./gradlew :app:testDebugUnitTest        # full unit suite (~144 tests)
+./gradlew :app:testDebugUnitTest        # full unit suite (~150 tests)
 ./gradlew :app:assembleRelease          # signed release (needs gitignored local.properties keys)
 ```
 

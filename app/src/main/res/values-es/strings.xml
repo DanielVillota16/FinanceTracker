@@ -209,4 +209,18 @@
     <string name="settings_account_name">Nombre</string>
     <string name="settings_account_institution">Entidad</string>
     <string name="settings_account_suffix">Últimos dígitos (opcional)</string>
+    <string name="review_warning_amount">No se pudo leer el monto.</string>
+    <string name="review_warning_biller">No se pudo identificar la entidad que realizó el cobro.</string>
+    <string name="review_warning_merchant">No se pudo identificar el comercio.</string>
+    <string name="review_warning_no_time">El mensaje solo indica la fecha. Se usará la medianoche.</string>
+    <string name="review_warning_date">No se pudo leer la fecha y hora. Se usará la hora de recepción.</string>
+    <string name="review_warning_purchase">No se pudo identificar al vendedor.</string>
+    <string name="review_warning_qr">No se pudo identificar el comercio del pago con QR.</string>
+    <string name="review_warning_sender">No se pudo identificar al remitente.</string>
+    <string name="review_warning_source">No se pudo identificar la cuenta de origen.</string>
+    <string name="review_warning_destination">No se pudo identificar el destino de la transferencia.</string>
+    <string name="review_warning_format">Formato de mensaje desconocido de %1$s. Revisa el mensaje original.</string>
+    <string name="review_warning_owner">¿La cuenta %1$s es tuya? Elige transferencia o gasto.</string>
+    <string name="review_warning_key">Verifica a quién pertenece la llave de Bre-B %1$s antes de confirmar.</string>
+    <string name="review_warning_unknown">Destino desconocido. Elige transferencia o gasto.</string>
 </resources>

@@ -29,10 +29,9 @@ None. No profiling data exists; do not claim otherwise.
 - Evidence: code inspection. Correct at current scale; RLS keeps result sets to one user.
 - Recommendation: add `updated_at_ms > lastSync` watermark only if syncs become noticeably slow. Complexity: medium (needs durable watermark + tombstone interplay). Profile first.
 
-### 4. Seed inserts off-thread without completion signal — LOW risk, correctness-adjacent
-- Current: `SeedCallback.onCreate` fires raw inserts on a single-thread executor; first UI read could race the seed.
-- Evidence: code comment acknowledges main-thread constraint. Unobserved in practice (Room opens before UI reads).
-- Recommendation: convert to `createFromAsset`/suspending callback or gate first read; complexity low. Priority low.
+### 4. First-launch seeding — resolved
+The database creation callback now inserts the five accounts synchronously
+within database creation, before the first query.
 
 ### 5. Startup does best-effort sync on the main composition — LOW priority
 - Current: `FinanceTrackerRoot` launches `syncNow()` in `LaunchedEffect(Unit)`.

@@ -17,6 +17,24 @@ class ReviewFlowTest {
         ui.onNodeWithContentDescription(ui.activity.getString(label), useUnmergedTree = true).performClick()
     }
 
+    @Test fun spanishReviewAfterRecreation() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest") && android.os.Build.VERSION.SDK_INT >= 33)
+        val app = ui.activity.application as FinanceTrackerApp
+        val manager = app.getSystemService(android.app.LocaleManager::class.java)
+        val original = manager.applicationLocales
+        try {
+            manager.applicationLocales = android.os.LocaleList.forLanguageTags("es")
+            ui.waitUntil(15000) {
+                ui.onAllNodesWithContentDescription("Pendientes", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            openTab(R.string.nav_tab_pending)
+            ui.onNodeWithText("Revisión pendiente").assertIsDisplayed()
+        } finally {
+            manager.applicationLocales = original
+        }
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

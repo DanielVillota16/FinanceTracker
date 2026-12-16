@@ -61,7 +61,7 @@ Coroutines · DataStore Preferences · supabase-kt 3.2.6 (Auth, PostgREST, OkHtt
 
 All 8 master-plan phases are implemented (manual CRUD, review pipeline, parsers,
 notifications, SMS, matching, sync, hardening) plus later additions (real-fixture
-parsers, correlation candidates, i18n, reset, release config). ~144 unit tests
+parsers, correlation candidates, i18n, reset, release config). ~150 unit tests
 pass. See `CURRENT_STATUS.md` for completed vs. known gaps.
 
 ## Key decisions (see DECISIONS.md)
@@ -134,7 +134,7 @@ favor of explicit tested migrations; ViewModel message-key pattern for i18n.
 
 ## Required validation
 
-- `./gradlew :app:assembleDebug` + `./gradlew :app:testDebugUnitTest` (expect ~144
+- `./gradlew :app:assembleDebug` + `./gradlew :app:testDebugUnitTest` (expect ~150
   pass). Parser changes: add/extend verbatim-fixture tests. Schema changes: new
   migration + `MigrationChainTest` coverage, keep `app/schemas/` export. i18n
   changes: verify EN/ES name + format-arg parity. Release changes: `apksigner

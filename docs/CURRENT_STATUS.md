@@ -1,6 +1,22 @@
 # CURRENT_STATUS.md
 
-## Completed (verified in code; ~144 tests pass)
+## Upgrade notes
+
+Apply `supabase/migrations/20261216000000_atomic_backup.sql` before enabling
+backup on the new build. Android system backup and device transfer are
+disabled for app data. An uninstall can permanently remove unsynced records
+and local evidence. A Supabase restore only recovers official data.
+
+Confirmations and edits from review now commit atomically. SMS inbox import
+uses DATE_SENT when available and checks legacy DATE fingerprints. A provider
+with no sent timestamp may still return a different receipt time. No fuzzy
+time window is used. Historical duplicates are left untouched.
+
+Capture failures produce generic FinanceCapture warnings in logcat without
+message content. An SMS can be retried from the inbox. Notifications may be
+lost if the OS stops delivery.
+
+## Completed (verified in code; ~150 tests pass)
 
 - Manual transactions: create/edit/delete, expense/income/transfer, tags, search + type/date/tag filters, account selection, active-filter summary + Clear.
 - Detection: Bancolombia/Nequi/Davivienda SMS, Wallet/BBVA notifications, `SmsReceiver` + `SmsHistoryImporter`, sender allowlist + user extras, idempotent ingestion (fingerprint UNIQUE + `insertIgnore`).
@@ -17,7 +33,7 @@
 
 - BBVA parsers cover credit-card purchases only; BBVA transfers/ATM shapes are minimal by design (owner has no such products). New real messages → add fixtures.
 - Davibank/Nequi sender IDs beyond verified codes rely on user-added extras until confirmed on-device.
-- Parser warnings on pending cards are English analyst text (persisted snapshots) — translating them needs a domain-model change, not yet done.
+- Known parser warnings are localized on display. Unrecognized historical warnings retain their original text.
 - No reporting/dashboard (explicit non-goal); data model supports it (`Money.totalsOf` pattern).
 - No selective/point-in-time restore: sync merges LWW; restore = full pull into empty DB.
 
@@ -32,7 +48,7 @@
 ## Known bugs / tech debt
 
 - None open that are evidenced in code. Recently fixed (history): yesterday-date bug, sync duplicates, deaf SMS receiver (missing `RECEIVE_SMS` request), cross-bank misrouting, Ktor-engine launch crash, Easy-Mode overflows.
-- Watch items: `SeedCallback` inserts off-thread via raw SQL (race if DB read immediately on first launch — INFERRED, unobserved); `findRecentPending(LOOKBACK=100)` bounds correlation scanning (fine at single-user scale); `ResetManager.wipeRemote` uses unfiltered table deletes (relies on RLS scoping — correct but worth knowing).
+- Watch items: `findRecentPending(LOOKBACK=100)` bounds correlation scanning (fine at single-user scale); `ResetManager.wipeRemote` uses unfiltered table deletes (relies on RLS scoping — correct but worth knowing).
 
 ## Unresolved questions
 

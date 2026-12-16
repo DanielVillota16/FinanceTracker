@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Finance Tracker</string>
+    <string name="app_name" translatable="false">Finance Tracker</string>
 
     <!-- Shared actions -->
     <string name="action_cancel">Cancel</string>
@@ -211,4 +211,18 @@
     <string name="settings_account_name">Name</string>
     <string name="settings_account_institution">Institution</string>
     <string name="settings_account_suffix">Last digits (optional)</string>
+    <string name="review_warning_amount">Amount could not be parsed.</string>
+    <string name="review_warning_biller">Billed entity not identified.</string>
+    <string name="review_warning_merchant">Merchant not identified.</string>
+    <string name="review_warning_no_time">Message has a date but no time; using start of day.</string>
+    <string name="review_warning_date">No parseable date/time in message; ingestion time will be used.</string>
+    <string name="review_warning_purchase">Purchase counterparty not identified.</string>
+    <string name="review_warning_qr">QR merchant not identified.</string>
+    <string name="review_warning_sender">Sender not identified.</string>
+    <string name="review_warning_source">Source account not identified.</string>
+    <string name="review_warning_destination">Transfer destination could not be identified.</string>
+    <string name="review_warning_format">Unrecognized message format from %1$s. Review the original message.</string>
+    <string name="review_warning_owner">Is %1$s your account? Choose transfer or expense.</string>
+    <string name="review_warning_key">Check who owns the Bre-B key %1$s before confirming.</string>
+    <string name="review_warning_unknown">Unknown destination. Choose transfer or expense.</string>
 </resources>

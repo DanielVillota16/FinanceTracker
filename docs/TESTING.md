@@ -3,7 +3,7 @@
 ## How to run
 
 ```bash
-./gradlew :app:testDebugUnitTest        # full suite (~144 tests)
+./gradlew :app:testDebugUnitTest        # full suite (~150 tests)
 ./gradlew :app:testDebugUnitTest --tests "doug.financetracker.parser.*"
 ./gradlew :app:assembleDebug           # build check
 ./gradlew :app:assembleRelease         # signed release (needs local.properties keys)
@@ -17,7 +17,7 @@ framework internals. Both pins are load-bearing; do not remove without replacing
 
 JUnit4 + `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher`, `setMain`/`resetMain`) + hand-written fakes implementing repository interfaces (no Hilt, no MockK/Mockito) + Robolectric only for `db/` tests. Style: `launch { vm.candidates.collect {} }` + `advanceUntilIdle()` to drive `WhileSubscribed` flows in VM tests; always `cancel()` collector jobs (else `UncompletedCoroutinesError` hangs ~1 min per test).
 
-## Coverage (29 files, 144 @Test)
+## Coverage (JVM and Robolectric)
 
 - `parser/`: `Bancolombia` (incl. verbatim SMS: service-tail purchase, Davivienda transfer, QR-to-llave, short-year + long suffix), `Bbva` (verbatim Play Store + physical fixtures), `GoogleWallet` (title-as-merchant, mask-glyph variants, null timestamp), `Nequi`, `Davibank`, `CopAmountParser` (all separator shapes + malformed→null), `ParserRegistry` (sender routing, first-named-bank fallback), `NotificationParserRegistry` (SMS/notification isolation).
 - `correlation/`: `PurchaseCorrelation` (real BBVA+Wallet and Bancolombia+Wallet pairs, order symmetry, 9 negatives, merchant similarity), `TransferMatcher` (real-parser pair, order symmetry, 9 negatives incl. confident-expense-never-matches), `CandidateMerger`, `AccountResolver` (suffix/institution/ambiguity/ownership).
@@ -27,9 +27,9 @@ JUnit4 + `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher`, `setMai
 - `sync/`: `SyncDecisions`, `RemoteModels` (snake_case + integer JSON), `ResetPhrase`.
 - `add/`, `pending/`, `transactions/`, `util/`: prefill resolution, bulk counts, filter set/clear, Bogotá-zone date contract (pins `TimeZone` + `Locale`).
 
-## Not covered (needs device)
+## Remaining physical device checks
 
-SMS delivery, notification listener, permission dialogs, DataStore persistence across reinstalls, real Supabase round-trips, Easy-Mode rendering, locale switching recreation. The Settings test-ingest hook exists precisely to exercise parsing on-device without spending money.
+Verify carrier SMS, notification access, real permission dialogs, OEM battery restrictions and Samsung Easy Mode on hardware. Emulator SMS and large-font tests only approximate these conditions.
 
 ## Manual verification checklist
 
