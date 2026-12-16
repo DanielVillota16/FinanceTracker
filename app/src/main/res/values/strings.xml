@@ -234,4 +234,7 @@
     <string name="edit_named">Edit %1$s</string>
     <string name="daily_backup">Daily backup when connected</string>
     <string name="daily_failed">Could not schedule backup</string>
+    <string name="overview">Overview</string>
+    <string name="net_flow">Net cash flow</string>
+    <string name="activity_title">Transactions</string>
 </resources>

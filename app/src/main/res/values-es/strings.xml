@@ -232,4 +232,7 @@
     <string name="edit_named">Editar %1$s</string>
     <string name="daily_backup">Copia diaria con conexión</string>
     <string name="daily_failed">No se pudo programar la copia</string>
+    <string name="overview">Resumen</string>
+    <string name="net_flow">Flujo neto</string>
+    <string name="activity_title">Movimientos</string>
 </resources>

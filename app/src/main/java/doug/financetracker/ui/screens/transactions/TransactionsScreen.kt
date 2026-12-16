@@ -14,14 +14,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import doug.financetracker.R
-import doug.financetracker.domain.model.Money
 import doug.financetracker.ui.appContainer
 import doug.financetracker.ui.components.TransactionRow
 import doug.financetracker.ui.vmFactory
@@ -54,7 +53,6 @@ import doug.financetracker.ui.vmFactory
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionsScreen(
-    onAdd: () -> Unit,
     onEdit: (Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -95,13 +93,8 @@ fun TransactionsScreen(
         }
     }
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.desc_add_transaction))
-            }
-        }
-    ) { padding ->
+    var searching by rememberSaveable { mutableStateOf(false) }
+    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { padding ->
         // Single scrolling list: at large font/display scales (e.g. Samsung
         // Easy Mode) a fixed header would consume the whole viewport and
         // starve the inner list of height, making it look empty/unscrollable.
@@ -111,33 +104,28 @@ fun TransactionsScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                TotalsHeader(
-                    income = state.totals.totalIncome,
-                    expenses = state.totals.totalExpenses,
-                    net = state.totals.net
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = state.query,
-                    onValueChange = vm::onQueryChange,
-                    label = { Text(stringResource(R.string.search_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = state.range != null,
-                        onClick = { picking = true },
-                        label = { Text(stringResource(R.string.date_range)) }
-                    )
-                    FilterChip(
-                        selected = expanded, onClick = { expanded = !expanded },
-                        label = { Text(stringResource(R.string.filters_toggle)) }
-                    )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.overview), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                    FilledTonalIconButton(onClick = { searching = !searching }) {
+                        Icon(Icons.Default.Search, stringResource(R.string.search_label))
+                    }
+                    FilledTonalIconButton(onClick = { expanded = !expanded }) {
+                        Icon(Icons.Default.Tune, stringResource(R.string.filters_toggle))
+                    }
                 }
+            }
+            if (searching) item {
+                OutlinedTextField(
+                    value = state.query, onValueChange = vm::onQueryChange,
+                    label = { Text(stringResource(R.string.search_label)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                MentaSummary(state.totals, rangeText ?: if (state.dateFilter == DateFilter.ALL)
+                    stringResource(R.string.date_range) else dateLabel(state.dateFilter),
+                    onDate = { picking = true },
+                    onType = { vm.onTypeFilterChange(if (state.typeFilter == it) TypeFilter.ALL else it) })
             }
             if (expanded) {
                 item {
@@ -237,6 +225,10 @@ fun TransactionsScreen(
                     )
                 }
             }
+            item {
+                Text(stringResource(R.string.activity_title), Modifier.padding(top = 9.dp),
+                    style = MaterialTheme.typography.titleLarge)
+            }
             if (state.items.isEmpty()) {
                 item {
                     Text(
@@ -304,32 +296,5 @@ private fun ActiveFilterSummary(
             modifier = Modifier.weight(1f)
         )
         TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear), maxLines = 1) }
-    }
-}
-
-@Composable
-private fun TotalsHeader(income: Long, expenses: Long, net: Long) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(stringResource(R.string.totals_income), style = MaterialTheme.typography.labelMedium)
-                Text(Money.formatCop(income), style = MaterialTheme.typography.titleMedium)
-            }
-            Column {
-                Text(stringResource(R.string.totals_expenses), style = MaterialTheme.typography.labelMedium)
-                Text(
-                    Money.formatCop(expenses),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-            Column {
-                Text(stringResource(R.string.totals_net), style = MaterialTheme.typography.labelMedium)
-                Text(Money.formatCop(net), style = MaterialTheme.typography.titleMedium)
-            }
-        }
     }
 }

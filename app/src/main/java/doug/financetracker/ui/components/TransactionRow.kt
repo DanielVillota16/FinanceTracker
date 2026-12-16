@@ -1,20 +1,21 @@
 package doug.financetracker.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import doug.financetracker.ui.theme.*
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,7 @@ import doug.financetracker.domain.model.TransactionDetails
 import doug.financetracker.domain.model.TransactionType
 import doug.financetracker.util.formatDateTime
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TransactionRow(
     item: TransactionDetails,
@@ -38,9 +39,9 @@ fun TransactionRow(
 ) {
     val t = item.transaction
     val (icon, tint) = when (t.type) {
-        TransactionType.EXPENSE -> Icons.Filled.ArrowUpward to MaterialTheme.colorScheme.error
-        TransactionType.INCOME -> Icons.Filled.ArrowDownward to MaterialTheme.colorScheme.primary
-        TransactionType.TRANSFER -> Icons.Filled.SwapHoriz to MaterialTheme.colorScheme.tertiary
+        TransactionType.EXPENSE -> Icons.Filled.ArrowUpward to Peach
+        TransactionType.INCOME -> Icons.Filled.ArrowDownward to Mint
+        TransactionType.TRANSFER -> Icons.Filled.SwapHoriz to Sky
     }
     val title = when (t.type) {
         TransactionType.TRANSFER -> buildString {
@@ -49,56 +50,56 @@ fun TransactionRow(
             append(item.destinationAccount?.displayLabel ?: "?")
         }
         else -> if (t.counterparty.isNotBlank()) t.counterparty
-        else if (t.description.isNotBlank()) t.description else t.type.name
+        else if (t.description.isNotBlank()) t.description else androidx.compose.ui.res.stringResource(
+            if (t.type == TransactionType.EXPENSE) doug.financetracker.R.string.filter_type_expense
+            else doug.financetracker.R.string.filter_type_income)
     }
     val subtitle = when (t.type) {
         TransactionType.TRANSFER ->
-            listOfNotNull(t.description.takeIf { it.isNotBlank() }, formatDateTime(t.dateTime))
+            listOfNotNull(t.description.takeIf { it.isNotBlank() && it != title }, formatDateTime(t.dateTime))
                 .joinToString(" · ")
         else -> listOfNotNull(
-            t.description.takeIf { it.isNotBlank() },
+            t.description.takeIf { it.isNotBlank() && it != title },
             accountLabel(item),
             formatDateTime(t.dateTime)
         ).joinToString(" · ")
     }
 
     Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.padding(13.dp).fillMaxWidth(),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp)
         ) {
-            Icon(imageVector = icon, contentDescription = t.type.name, tint = tint)
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Row(Modifier.weight(1f).widthIn(min = 140.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(imageVector = icon, contentDescription = null, tint = Ink)
                 }
-                if (item.tags.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        item.tags.forEach { tag ->
-                            AssistChip(
-                                onClick = {},
-                                label = { Text(tag.name) }
-                            )
-                        }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = title, style = MaterialTheme.typography.titleMedium)
+                    if (subtitle.isNotBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (item.tags.isNotEmpty()) {
+                        Text(item.tags.joinToString(" · ") { it.name },
+                            style = MaterialTheme.typography.labelSmall, color = tint)
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = (if (t.type == TransactionType.EXPENSE) "−" else "+") + Money.formatCop(t.amount),
+                modifier = Modifier.padding(start = 8.dp),
+                text = (when (t.type) {
+                    TransactionType.EXPENSE -> "−"
+                    TransactionType.INCOME -> "+"
+                    TransactionType.TRANSFER -> "↔ "
+                }) + Money.formatCop(t.amount),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (t.type == TransactionType.EXPENSE) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurface
+                color = tint
             )
         }
     }

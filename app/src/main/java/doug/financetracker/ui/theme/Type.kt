@@ -2,33 +2,39 @@ package doug.financetracker.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.sp
+import doug.financetracker.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+@OptIn(ExperimentalTextApi::class)
+private val dmSans = FontFamily(listOf(400, 500, 600, 700).map { weight ->
+    Font(R.font.dm_sans, weight = FontWeight(weight),
+        variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+})
+
+private fun TextStyle.menta() = copy(
+    fontFamily = dmSans,
+    letterSpacing = if (fontSize.value >= 20) (-0.7).sp else 0.sp,
+    fontWeight = if (fontSize.value >= 20) FontWeight.SemiBold else fontWeight
 )
+
+val Typography = Typography().run {
+    copy(
+        displayLarge = displayLarge.menta(),
+        displayMedium = displayMedium.menta(),
+        displaySmall = displaySmall.menta(),
+        headlineLarge = headlineLarge.menta(),
+        headlineMedium = headlineMedium.menta(),
+        headlineSmall = headlineSmall.menta(),
+        titleLarge = titleLarge.menta(),
+        titleMedium = titleMedium.menta(),
+        titleSmall = titleSmall.menta(),
+        bodyLarge = bodyLarge.menta(),
+        bodyMedium = bodyMedium.menta(),
+        bodySmall = bodySmall.menta(),
+        labelLarge = labelLarge.menta(),
+        labelMedium = labelMedium.menta(),
+        labelSmall = labelSmall.menta(),
+    )
+}
