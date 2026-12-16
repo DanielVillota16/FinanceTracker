@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.FilledTonalIconButton
@@ -54,6 +57,7 @@ import doug.financetracker.ui.vmFactory
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionsScreen(
+    onAdd: () -> Unit,
     onEdit: (Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -96,7 +100,19 @@ fun TransactionsScreen(
     }
 
     var searching by rememberSaveable { mutableStateOf(false) }
-    Scaffold(contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { padding ->
+    Scaffold(
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onAdd,
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(Icons.Default.Add, stringResource(R.string.desc_add_transaction))
+            }
+        }
+    ) { padding ->
         // Single scrolling list: at large font/display scales (e.g. Samsung
         // Easy Mode) a fixed header would consume the whole viewport and
         // starve the inner list of height, making it look empty/unscrollable.

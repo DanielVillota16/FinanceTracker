@@ -208,7 +208,7 @@ class ReviewFlowTest {
     @Test fun groupedAmount() {
         assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
         val app = ui.activity.application as FinanceTrackerApp
-        openTab(R.string.nav_tab_add)
+        openAdd()
         ui.onNodeWithText("$").assertIsDisplayed()
         val input = ui.onAllNodes(hasSetTextAction())[0]
         input.performTextInput("5000")
@@ -224,7 +224,7 @@ class ReviewFlowTest {
         val app = ui.activity.application as FinanceTrackerApp
         val c = app.container
         val name = "Weekend"
-        openTab(R.string.nav_tab_add)
+        openAdd()
         ui.onAllNodes(hasSetTextAction())[0].performTextInput("5000")
         ui.onNodeWithText(app.getString(R.string.new_category), substring = true).performScrollTo().performClick()
         val inputs = ui.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog()))
@@ -243,8 +243,21 @@ class ReviewFlowTest {
         assertEquals("DirectionsCar", runBlocking { c.appSettings.icons.first().values.single() })
     }
 
+    private fun addButton() =
+        ui.onNodeWithContentDescription(ui.activity.getString(R.string.desc_add_transaction))
+
+    private fun openAdd() {
+        addButton().assertIsDisplayed().performClick()
+    }
+
     @Test fun navigateToAdd() {
-        openTab(R.string.nav_tab_add)
+        openTab(R.string.nav_tab_pending)
+        addButton().assertDoesNotExist()
+        openTab(R.string.nav_tab_settings)
+        addButton().assertDoesNotExist()
+        openTab(R.string.nav_tab_home)
+        openAdd()
+        addButton().assertDoesNotExist()
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()
     }
 

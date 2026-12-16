@@ -2,14 +2,6 @@ package doug.financetracker
 
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
-import doug.financetracker.ui.theme.Mint
-import doug.financetracker.ui.theme.Ink
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,7 +12,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Settings
@@ -87,7 +78,6 @@ private enum class TopDestination(
 ) {
     TRANSACTIONS(R.string.nav_tab_home, Icons.Filled.Home, Routes.TRANSACTIONS),
     PENDING(R.string.nav_tab_pending, Icons.Filled.Inbox, Routes.PENDING),
-    ADD(R.string.nav_tab_add, Icons.Filled.Add, "add_transaction?editId=-1&pendingId=-1"),
     SETTINGS(R.string.nav_tab_settings, Icons.Filled.Settings, Routes.SETTINGS)
 }
 
@@ -130,14 +120,10 @@ fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) 
                                 Badge { Text(count.toString()) }
                             }
                         }) {
-                            if (dest == TopDestination.ADD) {
-                                Box(Modifier.size(42.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
-                                    Icon(dest.icon, stringResource(dest.labelRes), tint = Ink)
-                                }
-                            } else Icon(dest.icon, contentDescription = stringResource(dest.labelRes))
+                            Icon(dest.icon, contentDescription = stringResource(dest.labelRes))
                         }
                     },
-                    label = if (dest == TopDestination.ADD) null else ({ Text(stringResource(dest.labelRes)) }),
+                    label = { Text(stringResource(dest.labelRes)) },
                     selected = selected,
                     onClick = {
                         navController.navigate(dest.route) {
@@ -163,6 +149,9 @@ fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) 
             ) {
                 composable(Routes.TRANSACTIONS) {
                     TransactionsScreen(
+                        onAdd = {
+                            navController.navigate(Routes.addTransaction()) { launchSingleTop = true }
+                        },
                         onEdit = { id -> navController.navigate(Routes.addTransaction(id)) }
                     )
                 }
