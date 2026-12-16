@@ -63,12 +63,12 @@ Bulk: per-candidate try/catch counting confirmed/needsReview/failed → `BulkCon
 
 ```text
 syncNow (guarded: unconfigured → NotConfigured; no session → SignedOut;
-         retrieveUserForCurrentSession fails → SessionExpired)
+         retrieveUserForCurrentSession returns HTTP 401 → SessionExpired)
   ↓ replay tombstones (delete remote, delete tombstone)
   ↓ push accounts → tags → transactions+links (claim remoteId locally first,
-    natural-key adoption, upsert onConflict=id, wholesale link rewrite)
-  ↓ pull accounts → tags → transactions (adopt-or-insert, ApplyRemote on LWW win;
-    skip tx whose account refs are missing; remote deletes never applied)
+    natural-key adoption, save_finance_row RPC checks timestamps and replaces links atomically)
+  ↓ pull UUID-ordered pages of accounts → tags → transactions with embedded links (newer wins,
+    retry missing references, skip local tombstones, never apply remote deletes)
   ↓ Success(pushed, pulled, errors, firstError) — per-row isolation, retry next run
 ```
 

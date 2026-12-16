@@ -39,7 +39,8 @@ data class RemoteTransaction(
     @SerialName("source_account_id") val sourceAccountId: String? = null,
     @SerialName("destination_account_id") val destinationAccountId: String? = null,
     @SerialName("created_at_ms") val createdAtMs: Long,
-    @SerialName("updated_at_ms") val updatedAtMs: Long
+    @SerialName("updated_at_ms") val updatedAtMs: Long,
+    @SerialName("transaction_tags") val links: List<RemoteTransactionTag> = emptyList()
 )
 
 @Serializable

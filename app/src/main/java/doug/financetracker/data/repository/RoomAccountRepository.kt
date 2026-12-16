@@ -36,12 +36,16 @@ class RoomAccountRepository(
         )
 
     override suspend fun update(account: Account) {
-        dao.update(
-            account.toEntity().copy(
-                syncStatus = SyncStatus.PENDING_UPDATE.name,
-                updatedAt = System.currentTimeMillis()
+        db.withTransaction {
+            val current = requireNotNull(dao.getById(account.id))
+            dao.update(
+                account.toEntity().copy(
+                    remoteId = current.remoteId,
+                    syncStatus = SyncStatus.PENDING_UPDATE.name,
+                    updatedAt = maxOf(System.currentTimeMillis(), current.updatedAt + 1)
+                )
             )
-        )
+        }
     }
 
     override suspend fun delete(account: Account) {

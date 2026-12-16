@@ -35,8 +35,11 @@ explicit confirmation; weak evidence stays separate for the user to resolve.
    SUPABASE_URL=https://<project>.supabase.co
    SUPABASE_KEY=<publishable key — never the service-role key>
    ```
-3. Run `supabase/migrations/20260925000000_finance_tracker_sync.sql` in the
-   Supabase SQL editor (tables + owner-only RLS). Enable Email auth (disable
+3. Apply the SQL files in `supabase/migrations/` in timestamp order.
+   For an existing installation of the original schema, apply only
+   `20261216000000_atomic_backup.sql` before upgrading the app. It requires
+   the original owner policies and adds the conditional save RPC. Missing
+   RPCs cause uploads to fail and remain pending until the migration runs. Enable Email auth (disable
    "Confirm email" or confirm the address).
 4. In the app: grant SMS access and notification access from Settings, run a
    historical import, then sign in and Sync now.

@@ -14,6 +14,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.rpc
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Offline-first backup sync (Phase 7). Room is the source of truth; this
@@ -55,15 +65,22 @@ class SyncEngine(
     private val _status = MutableStateFlow<Status>(Status.Idle)
     val status: StateFlow<Status> = _status.asStateFlow()
 
+    private val syncLock = Mutex()
+
     suspend fun syncNow() {
-        if (_status.value == Status.Syncing) return
+        if (!syncLock.tryLock()) return
         _status.value = Status.Syncing
-        _status.value = try {
-            run()
+        try {
+            _status.value = run()
+        } catch (e: CancellationException) {
+            _status.value = Status.Idle
+            throw e
         } catch (e: Throwable) {
             // Throwable, not Exception: backend init failures (e.g. a missing
             // HTTP engine) surface as Errors, and sync must never crash the app.
-            Status.Error(e.message ?: "Sync failed.")
+            _status.value = Status.Error(e.message ?: "Sync failed.")
+        } finally {
+            syncLock.unlock()
         }
     }
 
@@ -76,7 +93,8 @@ class SyncEngine(
         // fast with an actionable state instead.
         try {
             client.auth.retrieveUserForCurrentSession()
-        } catch (e: Exception) {
+        } catch (e: io.github.jan.supabase.exceptions.RestException) {
+            if (e.statusCode != 401) throw e
             return Status.SessionExpired
         }
         val pg = client.postgrest
@@ -88,6 +106,8 @@ class SyncEngine(
         suspend fun attempt(block: suspend () -> Unit) {
             try {
                 block()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (firstError == null) firstError = e.message ?: e.toString()
                 errors++
@@ -119,14 +139,17 @@ class SyncEngine(
                     remoteId = findRemoteAccount(pg, row)?.id
                         ?: UUID.randomUUID().toString()
                     row = row.copy(remoteId = remoteId)
-                    db.accountDao().update(row)
+                    db.withTransaction {
+                        check(db.accountDao().getById(entity.id) == entity) { "Account changed during sync" }
+                        db.accountDao().update(row)
+                    }
                 }
-                pg.from("accounts").upsert(toRemote(row, remoteId)) {
-                    onConflict = "id"
+                if (!pg.save("accounts", toRemote(row, remoteId))) return@attempt
+                db.withTransaction {
+                    if (db.accountDao().getById(row.id) == row) {
+                        db.accountDao().update(row.copy(syncStatus = SyncStatus.SYNCED.name))
+                    }
                 }
-                db.accountDao().update(
-                    row.copy(remoteId = remoteId, syncStatus = SyncStatus.SYNCED.name)
-                )
                 pushed++
             }
         }
@@ -141,14 +164,17 @@ class SyncEngine(
                     remoteId = findRemoteTag(pg, row.name)?.id
                         ?: UUID.randomUUID().toString()
                     row = row.copy(remoteId = remoteId)
-                    db.tagDao().update(row)
+                    db.withTransaction {
+                        check(db.tagDao().getById(entity.id) == entity) { "Tag changed during sync" }
+                        db.tagDao().update(row)
+                    }
                 }
-                pg.from("tags").upsert(toRemote(row, remoteId)) {
-                    onConflict = "id"
+                if (!pg.save("tags", toRemote(row, remoteId))) return@attempt
+                db.withTransaction {
+                    if (db.tagDao().getById(row.id) == row) {
+                        db.tagDao().update(row.copy(syncStatus = SyncStatus.SYNCED.name))
+                    }
                 }
-                db.tagDao().update(
-                    row.copy(remoteId = remoteId, syncStatus = SyncStatus.SYNCED.name)
-                )
                 pushed++
             }
         }
@@ -163,7 +189,10 @@ class SyncEngine(
             attempt {
                 if (entity.remoteId == null) {
                     entity = entity.copy(remoteId = UUID.randomUUID().toString())
-                    db.transactionDao().update(entity)
+                    db.withTransaction {
+                        check(db.transactionDao().getById(entity.id) == row.transaction) { "Transaction changed during sync" }
+                        db.transactionDao().update(entity)
+                    }
                 }
                 val remoteId = entity.remoteId!!
                 val sourceRemote = entity.sourceAccountId?.let { localId ->
@@ -174,107 +203,105 @@ class SyncEngine(
                     db.accountDao().getById(localId)?.remoteId
                         ?: throw IllegalStateException("Destination account not synced yet")
                 }
-                pg.from("transactions").upsert(toRemote(entity, remoteId, sourceRemote, destRemote)) {
-                    onConflict = "id"
+                val tagIds = row.tags.map { tag ->
+                    requireNotNull(db.tagDao().getById(tag.id)?.remoteId) { "Tag not synced yet" }
                 }
-                // Links are rewritten wholesale: deterministic, no drift.
-                pg.from("transaction_tags").delete {
-                    filter { eq("transaction_id", remoteId) }
+                if (!pg.save("transactions", toRemote(entity, remoteId, sourceRemote, destRemote), tagIds)) {
+                    return@attempt // A newer server row won. Pull it below.
                 }
-                val links = row.tags.mapNotNull { tag ->
-                    db.tagDao().getById(tag.id)?.remoteId?.let { tagRemote ->
-                        RemoteTransactionTag(remoteId, tagRemote)
+                db.withTransaction {
+                    if (db.transactionDao().getById(entity.id) == entity) {
+                        db.transactionDao().update(entity.copy(syncStatus = SyncStatus.SYNCED.name))
                     }
                 }
-                if (links.size < row.tags.size) {
-                    throw IllegalStateException("Tag not synced yet")
-                }
-                if (links.isNotEmpty()) {
-                    pg.from("transaction_tags").insert(links)
-                }
-                db.transactionDao().update(
-                    entity.copy(remoteId = remoteId, syncStatus = SyncStatus.SYNCED.name)
-                )
                 pushed++
             }
         }
 
         // 5. Pull accounts.
-        val remoteAccounts = pg.from("accounts").select().decodeList<RemoteAccount>()
+        val remoteAccounts = pg.pages<RemoteAccount>("accounts") { it.id }
         for (remote in remoteAccounts) {
             attempt {
-                val local = db.accountDao().getByRemoteId(remote.id)
-                    ?: adoptAccount(remote)
-                    ?: run {
-                        db.accountDao().insert(fromRemote(remote))
-                        pulled++
-                        return@attempt
+                db.withTransaction {
+                    if (db.syncTombstoneDao().contains("accounts", remote.id)) return@withTransaction
+                    val local = db.accountDao().getByRemoteId(remote.id)
+                        ?: adoptAccount(remote)
+                        ?: run {
+                            db.accountDao().insert(fromRemote(remote))
+                            pulled++
+                            return@withTransaction
+                        }
+                    when (
+                        SyncDecisions.decide(
+                            local.updatedAt, statusOf(local.syncStatus), remote.updatedAtMs
+                        )
+                    ) {
+                        SyncDecisions.Row.Push -> Unit // push phase owns pending rows
+                        SyncDecisions.Row.ApplyRemote -> {
+                            db.accountDao().update(applyRemote(local, remote))
+                            pulled++
+                        }
+                        SyncDecisions.Row.Keep -> Unit
                     }
-                when (
-                    SyncDecisions.decide(
-                        local.updatedAt, statusOf(local.syncStatus), remote.updatedAtMs
-                    )
-                ) {
-                    SyncDecisions.Row.Push -> Unit // push phase owns pending rows
-                    SyncDecisions.Row.ApplyRemote -> {
-                        db.accountDao().update(applyRemote(local, remote))
-                        pulled++
-                    }
-                    SyncDecisions.Row.Keep -> Unit
                 }
             }
         }
 
         // 6. Pull tags.
-        val remoteTags = pg.from("tags").select().decodeList<RemoteTag>()
+        val remoteTags = pg.pages<RemoteTag>("tags") { it.id }
         for (remote in remoteTags) {
             attempt {
-                val local = db.tagDao().getByRemoteId(remote.id)
-                    ?: adoptTag(remote)
-                    ?: run {
-                        db.tagDao().insert(fromRemote(remote))
-                        pulled++
-                        return@attempt
+                db.withTransaction {
+                    if (db.syncTombstoneDao().contains("tags", remote.id)) return@withTransaction
+                    val local = db.tagDao().getByRemoteId(remote.id)
+                        ?: adoptTag(remote)
+                        ?: run {
+                            db.tagDao().insert(fromRemote(remote))
+                            pulled++
+                            return@withTransaction
+                        }
+                    when (
+                        SyncDecisions.decide(
+                            local.updatedAt, statusOf(local.syncStatus), remote.updatedAtMs
+                        )
+                    ) {
+                        SyncDecisions.Row.Push -> Unit
+                        SyncDecisions.Row.ApplyRemote -> {
+                            db.tagDao().update(applyRemote(local, remote))
+                            pulled++
+                        }
+                        SyncDecisions.Row.Keep -> Unit
                     }
-                when (
-                    SyncDecisions.decide(
-                        local.updatedAt, statusOf(local.syncStatus), remote.updatedAtMs
-                    )
-                ) {
-                    SyncDecisions.Row.Push -> Unit
-                    SyncDecisions.Row.ApplyRemote -> {
-                        db.tagDao().update(applyRemote(local, remote))
-                        pulled++
-                    }
-                    SyncDecisions.Row.Keep -> Unit
                 }
             }
         }
 
-        // 7. Pull transactions (+ links for inserted/applied rows only).
-        val remoteLinks = pg.from("transaction_tags").select()
-            .decodeList<RemoteTransactionTag>()
-            .groupBy { it.transactionId }
-        val remoteTransactions = pg.from("transactions").select().decodeList<RemoteTransaction>()
+        // Fetch each transaction and its links in the same database snapshot.
+        val remoteTransactions = pg.pages<RemoteTransaction>(
+            "transactions", Columns.raw("*,transaction_tags(transaction_id,tag_id)")
+        ) { it.id }
         for (remote in remoteTransactions) {
             attempt {
-                val local = db.transactionDao().getByRemoteId(remote.id)
-                if (local == null) {
-                    val localId = insertRemoteTransaction(remote, remoteLinks[remote.id].orEmpty())
-                    if (localId != null) pulled++
-                    return@attempt
-                }
-                when (
-                    SyncDecisions.decide(
-                        local.updatedAt, statusOf(local.syncStatus), remote.updatedAtMs
-                    )
-                ) {
-                    SyncDecisions.Row.Push -> Unit
-                    SyncDecisions.Row.ApplyRemote -> {
-                        applyRemoteTransaction(local, remote, remoteLinks[remote.id].orEmpty())
-                        pulled++
+                db.withTransaction {
+                    if (db.syncTombstoneDao().contains("transactions", remote.id)) return@withTransaction
+                    val local = db.transactionDao().getByRemoteId(remote.id)
+                    if (local == null) {
+                        val localId = insertRemoteTransaction(remote, remote.links)
+                        if (localId != null) pulled++
+                        return@withTransaction
                     }
-                    SyncDecisions.Row.Keep -> Unit
+                    when (
+                        SyncDecisions.decide(
+                            local.updatedAt, statusOf(local.syncStatus), remote.updatedAtMs
+                        )
+                    ) {
+                        SyncDecisions.Row.Push -> Unit
+                        SyncDecisions.Row.ApplyRemote -> {
+                            applyRemoteTransaction(local, remote, remote.links)
+                            pulled++
+                        }
+                        SyncDecisions.Row.Keep -> Unit
+                    }
                 }
             }
         }
@@ -332,8 +359,8 @@ class SyncEngine(
         val destLocal = remote.destinationAccountId?.let { db.accountDao().getByRemoteId(it)?.id }
         // Referenced accounts must exist locally first; they are pulled before
         // transactions, so a miss means partial data — skip, retry next run.
-        if (remote.sourceAccountId != null && sourceLocal == null) return null
-        if (remote.destinationAccountId != null && destLocal == null) return null
+        if (remote.sourceAccountId != null && sourceLocal == null) error("Missing source account")
+        if (remote.destinationAccountId != null && destLocal == null) error("Missing destination account")
         var localId = 0L
         db.withTransaction {
             localId = db.transactionDao().insert(
@@ -351,8 +378,8 @@ class SyncEngine(
     ) {
         val sourceLocal = remote.sourceAccountId?.let { db.accountDao().getByRemoteId(it)?.id }
         val destLocal = remote.destinationAccountId?.let { db.accountDao().getByRemoteId(it)?.id }
-        if (remote.sourceAccountId != null && sourceLocal == null) return
-        if (remote.destinationAccountId != null && destLocal == null) return
+        if (remote.sourceAccountId != null && sourceLocal == null) error("Missing source account")
+        if (remote.destinationAccountId != null && destLocal == null) error("Missing destination account")
         db.withTransaction {
             db.transactionDao().update(applyRemote(local, remote, sourceLocal, destLocal))
             db.tagDao().unlinkAll(local.id)
@@ -362,7 +389,7 @@ class SyncEngine(
 
     private suspend fun linkRemoteTags(localTxId: Long, links: List<RemoteTransactionTag>) {
         for (link in links) {
-            val localTagId = db.tagDao().getByRemoteId(link.tagId)?.id ?: continue
+            val localTagId = db.tagDao().getByRemoteId(link.tagId)?.id ?: error("Remote tag is missing")
             db.tagDao().linkTag(TransactionTagCrossRef(localTxId, localTagId))
         }
     }
@@ -440,4 +467,39 @@ class SyncEngine(
 
     private fun statusOf(value: String): SyncStatus =
         runCatching { SyncStatus.valueOf(value) }.getOrDefault(SyncStatus.ERROR)
+}
+
+private suspend inline fun <reified T : Any> Postgrest.save(
+    kind: String, payload: T, tagIds: List<String> = emptyList()
+): Boolean = rpc("save_finance_row", buildJsonObject {
+    put("kind", kind)
+    put("payload", Json.encodeToJsonElement(payload))
+    put("tag_ids", Json.encodeToJsonElement(tagIds))
+}).decodeAs<Boolean>()
+
+private suspend inline fun <reified T : Any> Postgrest.pages(
+    table: String, columns: Columns = Columns.ALL, noinline id: (T) -> String
+): List<T> = collectPages(id) { after ->
+    from(table).select(columns) {
+        if (after != null) filter { gt("id", after) }
+        order("id", Order.ASCENDING)
+        limit(250)
+    }.decodeList<T>()
+}
+
+// A server may cap responses below our requested size. Only an empty page ends the scan.
+internal suspend fun <T> collectPages(
+    id: (T) -> String, fetch: suspend (String?) -> List<T>
+): List<T> = buildList {
+    var cursor: String? = null
+    while (true) {
+        val page = fetch(cursor)
+        if (page.isEmpty()) break
+        for (row in page) {
+            val next = id(row)
+            check(cursor == null || next > cursor) { "Unordered sync results" }
+            add(row)
+            cursor = next
+        }
+    }
 }

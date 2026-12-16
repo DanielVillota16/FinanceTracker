@@ -15,10 +15,14 @@ import io.github.jan.supabase.postgrest.Postgrest
  * signed-in session it sees zero rows (RLS), and WITH a session it only sees
  * that user's rows. The service-role key must never enter this codebase.
  */
-class SupabaseProvider {
+class SupabaseProvider(
+    private val url: String = BuildConfig.SUPABASE_URL,
+    private val key: String = BuildConfig.SUPABASE_KEY,
+    private val configureAuth: io.github.jan.supabase.auth.AuthConfig.() -> Unit = {}
+) {
 
     val isConfigured: Boolean =
-        BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_KEY.isNotBlank()
+        url.isNotBlank() && key.isNotBlank()
 
     val client: SupabaseClient? by lazy {
         if (!isConfigured) {
@@ -26,10 +30,10 @@ class SupabaseProvider {
         } else {
             createSupabaseClient(
                 // Accept a pasted REST endpoint too; the client needs the base URL.
-                supabaseUrl = BuildConfig.SUPABASE_URL.substringBefore("/rest/"),
-                supabaseKey = BuildConfig.SUPABASE_KEY
+                supabaseUrl = url.substringBefore("/rest/"),
+                supabaseKey = key
             ) {
-                install(Auth)
+                install(Auth) { configureAuth() }
                 install(Postgrest)
             }
         }

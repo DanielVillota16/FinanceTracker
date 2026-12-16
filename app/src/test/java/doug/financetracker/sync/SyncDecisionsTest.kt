@@ -6,16 +6,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SyncDecisionsTest {
+    @Test fun shortPagesDoNotEndRestore() = kotlinx.coroutines.test.runTest {
+        val ids = (1..1201).map { it.toString().padStart(4, '0') }
+        val loaded = doug.financetracker.data.remote.supabase.collectPages<String>({ it }) { cursor ->
+            ids.filter { it > cursor.orEmpty() }.take(73)
+        }
+        assertEquals(ids, loaded)
+    }
+
 
     @Test
-    fun `pending and errored rows always push`() {
+    fun `pending rows respect newer remote data and win ties`() {
         for (status in listOf(
             SyncStatus.PENDING_UPLOAD, SyncStatus.PENDING_UPDATE, SyncStatus.ERROR
         )) {
             assertEquals(
-                SyncDecisions.Row.Push,
+                SyncDecisions.Row.ApplyRemote,
                 SyncDecisions.decide(100L, status, 200L)
             )
+            assertEquals(SyncDecisions.Row.Push, SyncDecisions.decide(100L, status, 100L))
             assertEquals(
                 SyncDecisions.Row.Push,
                 SyncDecisions.decide(200L, status, 100L)

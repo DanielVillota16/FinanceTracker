@@ -53,3 +53,14 @@ emulator inbox. Reimport is limited to the current run. The debug-only
 The suite checks navigation, duplicate ingestion, explicit confirmation, SMS
 broadcast delivery and inbox reimport after confirmation. Repeat at large
 font sizes and in Spanish. Do not distribute the .uitest APK.
+
+## Local backup integration
+
+Use a disposable Supabase CLI project with the repository migrations, email
+confirmation disabled and no real user data. Set `FINANCE_LOCAL_ANON_KEY` to its
+local anonymous key and `FINANCE_LOCAL_PORT` to the API port (default 54321).
+Run `./gradlew :app:testDebugUnitTest --tests '*LocalBackupTest' --rerun-tasks`.
+This test always uses 127.0.0.1, creates a synthetic user, uploads a tagged
+purchase, simulates conflicting edits across two databases, and restores to
+a third empty database. Without the key it skips. Use `supabase/tests/sync.sql`
+with an authenticated disposable identity to verify rollback on invalid links.

@@ -75,10 +75,12 @@ class RoomTransactionRepository(
     override suspend fun update(transaction: Transaction) {
         validate(transaction)
         db.withTransaction {
+            val current = requireNotNull(transactionDao.getById(transaction.id))
             transactionDao.update(
                 transaction.toEntity().copy(
+                    remoteId = current.remoteId,
                     syncStatus = SyncStatus.PENDING_UPDATE.name,
-                    updatedAt = System.currentTimeMillis()
+                    updatedAt = maxOf(System.currentTimeMillis(), current.updatedAt + 1)
                 )
             )
             tagDao.unlinkAll(transaction.id)

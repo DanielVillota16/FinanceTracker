@@ -8,6 +8,9 @@ import doug.financetracker.data.local.entity.SyncTombstoneEntity
 
 @Dao
 interface SyncTombstoneDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_tombstones WHERE tableName = :table AND remoteId = :remoteId)")
+    suspend fun contains(table: String, remoteId: String): Boolean
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(tombstone: SyncTombstoneEntity): Long
 
