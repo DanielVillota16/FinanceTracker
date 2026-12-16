@@ -42,7 +42,7 @@
     <string name="search_label">Search</string>
     <string name="filter_label_type">Type</string>
     <string name="filter_label_period">Period</string>
-    <string name="filter_label_tags">Tags</string>
+    <string name="filter_label_tags">Categories</string>
     <string name="filter_type_all">All</string>
     <string name="filter_type_expense">Expense</string>
     <string name="filter_type_income">Income</string>
@@ -109,8 +109,8 @@
     <string name="add_counterparty_expense">Paid to (counterparty)</string>
     <string name="add_counterparty_income">Received from (counterparty)</string>
     <string name="add_description">Description</string>
-    <string name="add_tags_title">Tags</string>
-    <string name="add_tags_new">New tags (comma separated)</string>
+    <string name="add_tags_title">Categories</string>
+    <string name="add_tags_new">Quick add (comma separated)</string>
     <string name="add_delete_title">Delete transaction?</string>
     <string name="add_delete_text">This cannot be undone.</string>
     <string name="add_error_amount">Enter a valid amount</string>
@@ -123,8 +123,8 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_accounts_title">Accounts</string>
-    <string name="settings_tags_title">Tags</string>
-    <string name="settings_tags_empty">No tags yet. Tags are created from the add/edit form.</string>
+    <string name="settings_tags_title">Categories</string>
+    <string name="settings_tags_empty">No categories yet.</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_text">FinanceTracker · private build · offline-first.</string>
     <string name="settings_lang_title">Language</string>
@@ -247,4 +247,13 @@
     <string name="chart_other">Other</string>
     <string name="chart_none">Uncategorized</string>
     <string name="chart_note">Each expense counts once, under its first category alphabetically.</string>
+    <string name="new_category">New category</string>
+    <string name="category_name">Category name</string>
+    <string name="choose_icon">Choose icon</string>
+    <string name="find_icon">Search icons</string>
+    <string name="no_icon">No matching icons</string>
+    <string name="category_exists">This category already exists</string>
+    <string name="create_category">Create category</string>
+    <string name="category_failed">Could not save category</string>
+    <string name="category_help">Tap a category to change its icon on this device.</string>
 </resources>

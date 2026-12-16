@@ -87,6 +87,8 @@ fun SettingsScreen(
     val resetState by vm.resetState.collectAsStateWithLifecycle()
     val appLanguage by vm.appLanguage.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Account?>(null) }
+    var category by remember { mutableStateOf<doug.financetracker.domain.model.Tag?>(null) }
+    var creating by remember { mutableStateOf(false) }
     var showAddAccount by remember { mutableStateOf(false) }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
@@ -177,7 +179,13 @@ fun SettingsScreen(
             }
         }
         item {
-            Text(stringResource(R.string.filter_label_tags), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.filter_label_tags), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                IconButton(onClick = { creating = true }) {
+                    Icon(Icons.Default.Add, stringResource(R.string.new_category))
+                }
+            }
+            if (state.tags.isNotEmpty()) Text(stringResource(R.string.category_help), style = MaterialTheme.typography.bodySmall)
             Spacer(modifier = Modifier.height(4.dp))
             if (state.tags.isEmpty()) {
                 Text(
@@ -192,7 +200,8 @@ fun SettingsScreen(
                 ) {
                     state.tags.forEach { tag ->
                         AssistChip(
-                            onClick = {},
+                            onClick = { category = tag },
+                            leadingIcon = { doug.financetracker.ui.components.CategoryIcon(tag) },
                             label = { Text(tag.name) },
                             trailingIcon = {
                                 IconButton(onClick = { vm.deleteTag(tag) }) {
@@ -323,6 +332,10 @@ fun SettingsScreen(
                 editing = null
             }
         )
+    }
+    if (creating || category != null) {
+        val close = { creating = false; category = null }
+        doug.financetracker.ui.components.CategoryDialog(category, state.tags, close) { close() }
     }
     if (showAddAccount) {
         AddAccountDialog(

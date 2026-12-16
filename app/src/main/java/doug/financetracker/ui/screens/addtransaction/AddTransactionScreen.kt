@@ -74,6 +74,13 @@ fun AddTransactionScreen(
         }
     )
     val s by vm.state.collectAsStateWithLifecycle()
+    var creatingCategory by remember { mutableStateOf(false) }
+    if (creatingCategory) {
+        doug.financetracker.ui.components.CategoryDialog(null, s.existingTags, { creatingCategory = false }) {
+            if (it !in s.selectedTagIds) vm.toggleTag(it)
+            creatingCategory = false
+        }
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -225,7 +232,10 @@ fun AddTransactionScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(stringResource(R.string.add_tags_title), style = MaterialTheme.typography.labelLarge)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(stringResource(R.string.add_tags_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { creatingCategory = true }) { Text("+ " + stringResource(R.string.new_category)) }
+        }
         if (s.existingTags.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -235,6 +245,7 @@ fun AddTransactionScreen(
                     FilterChip(
                         selected = tag.id in s.selectedTagIds,
                         onClick = { vm.toggleTag(tag.id) },
+                        leadingIcon = { doug.financetracker.ui.components.CategoryIcon(tag) },
                         label = { Text(tag.name) }
                     )
                 }

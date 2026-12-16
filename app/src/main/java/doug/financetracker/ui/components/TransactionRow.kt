@@ -43,6 +43,7 @@ fun TransactionRow(
         TransactionType.INCOME -> Icons.Filled.ArrowDownward to Mint
         TransactionType.TRANSFER -> Icons.Filled.SwapHoriz to Sky
     }
+    val category = item.primaryCategory?.symbol()
     val title = when (t.type) {
         TransactionType.TRANSFER -> buildString {
             append(item.sourceAccount?.displayLabel ?: "?")
@@ -73,7 +74,8 @@ fun TransactionRow(
         ) {
             Row(Modifier.weight(1f).widthIn(min = 140.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).background(tint, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(imageVector = icon, contentDescription = null, tint = Ink)
+                    Icon(imageVector = category?.image?.invoke() ?: icon,
+                        contentDescription = category?.let { androidx.compose.ui.res.stringResource(it.label) }, tint = Ink)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {

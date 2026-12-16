@@ -81,7 +81,10 @@ class SettingsViewModel(
     }
 
     fun deleteTag(tag: Tag) {
-        viewModelScope.launch { tags.delete(tag) }
+        viewModelScope.launch {
+            tags.delete(tag)
+            appSettings.setIcon(tag.id, null)
+        }
     }
 
     /** Test-hook outcome as data; the screen composes the localized text. */
@@ -326,6 +329,7 @@ class SettingsViewModel(
                     DailyBackup.disable(app)
                     if (wipeRemote) reset.wipeRemote()
                     reset.wipeLocalData()
+                    appSettings.clearIcons()
                     reset.signOut()
                 }
                 ResetState.Done(wipeRemote)

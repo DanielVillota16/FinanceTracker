@@ -47,6 +47,24 @@ explicit confirmation; weak evidence stays separate for the user to resolve.
 Only transactions, accounts, tags and their links sync. Raw SMS/notification
 text, source events and candidates never leave the device.
 
+### Menta appearance
+
+Settings → Home chart selects Off, Ring or Bars. The ring counts each expense
+once under its alphabetically first category, grouping smaller slices when
+there are more than five. Bars show local days or grouped intervals for
+longer periods. Tap a bar for its dates and amount. Both follow Home filters
+and exclude transfers.
+
+Categories reuse the existing tags. Choose an icon when creating a category
+or tap a category in Settings to edit its icon. Quick add uses suggested icons.
+Icon overrides and chart choice are device preferences outside Supabase sync.
+The amount editor displays comma grouping while storing integer pesos.
+
+DM Sans is bundled under the SIL Open Font License in
+`app/src/main/assets/DM-Sans-OFL.txt`. Icons come from the Apache-2.0
+[Material Design Icons](https://github.com/google/material-design-icons)
+via Compose Material Icons Extended.
+
 ### Daily backup
 
 After signing in, turn on **Daily backup when connected** in Settings to

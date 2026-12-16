@@ -198,7 +198,8 @@ fun TransactionsScreen(
                                             if (state.tagFilterId == tag.id) null else tag.id
                                         )
                                     },
-                                    label = { Text("#${tag.name}") }
+                                    leadingIcon = { doug.financetracker.ui.components.CategoryIcon(tag) },
+                                    label = { Text(tag.name) }
                                 )
                             }
                         }

@@ -18,7 +18,11 @@ class ReviewFlowTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     private fun openTab(label: Int) {
-        ui.onNodeWithContentDescription(ui.activity.getString(label), useUnmergedTree = true).performClick()
+        val tab = SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab
+        )
+        ui.onNode(hasContentDescription(ui.activity.getString(label)) and hasAnyAncestor(tab),
+            useUnmergedTree = true).performClick()
     }
 
     @Test fun spanishReviewAfterRecreation() {
@@ -167,12 +171,18 @@ class ReviewFlowTest {
         runBlocking {
             assertEquals(Chart.OFF, c.appSettings.chart.first())
             val account = c.accountRepository.getAll().first().id
+            c.transactionRepository.create(Transaction(
+                type = TransactionType.INCOME, amount = 3250000L,
+                dateTime = System.currentTimeMillis() - 7 * 86400000L,
+                destinationAccountId = account, counterparty = "Salary"
+            ))
             val cats = listOf("Food", "Transport", "Rent")
+            val merchants = listOf("Café del Parque", "DiDi", "Casa", "Mercado", "Bus", "Casa")
             listOf(12500L, 18600L, 156000L, 44500L, 97000L, 113200L).forEachIndexed { i, amount ->
                 c.transactionRepository.create(Transaction(
                     type = TransactionType.EXPENSE, amount = amount,
                     dateTime = System.currentTimeMillis() - i * 86400000L,
-                    sourceAccountId = account, counterparty = cats[i % 3],
+                    sourceAccountId = account, counterparty = merchants[i],
                     tagIds = listOf(c.tagRepository.getOrCreate(cats[i % 3]))
                 ))
             }
@@ -185,6 +195,10 @@ class ReviewFlowTest {
         }
         choose(R.string.chart_ring, Chart.RING)
         ui.onNodeWithText(app.getString(R.string.chart_categories)).assertExists()
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText(app.getString(R.string.chart_categories)).fetchSemanticsNodes().isNotEmpty()
+        }
         choose(R.string.chart_bars, Chart.BARS)
         ui.onNodeWithText(app.getString(R.string.chart_time)).assertExists()
         choose(R.string.chart_off, Chart.OFF)
@@ -203,6 +217,30 @@ class ReviewFlowTest {
         val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
         ui.waitUntil(5000) { runBlocking { db.transactionDao().count() == 1 } }
         assertEquals(5000L, runBlocking { db.transactionDao().getAllWithTags().single().transaction.amount })
+    }
+
+    @Test fun categoryChoice() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val c = app.container
+        val name = "Weekend"
+        openTab(R.string.nav_tab_add)
+        ui.onAllNodes(hasSetTextAction())[0].performTextInput("5000")
+        ui.onNodeWithText(app.getString(R.string.new_category), substring = true).performScrollTo().performClick()
+        val inputs = ui.onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        inputs[0].performTextInput(name)
+        inputs[1].performTextInput("Car")
+        val car = app.getString(R.string.symbol_directionscar)
+        ui.onNodeWithContentDescription(car).performScrollTo().performClick()
+        ui.onNodeWithText(app.getString(R.string.create_category)).performScrollTo().performClick()
+        ui.waitUntil(5000) { runBlocking { c.appSettings.icons.first().values.contains("DirectionsCar") } }
+        ui.onNodeWithText(name).assertIsSelected()
+        ui.onNode(hasText(app.getString(R.string.action_add_transaction)) and hasClickAction()).performScrollTo().performClick()
+        ui.waitUntil(5000) { ui.onAllNodesWithText(app.getString(R.string.overview)).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription(car).assertExists()
+        ui.activityRule.scenario.recreate()
+        ui.waitUntil(5000) { ui.onAllNodesWithContentDescription(car).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("DirectionsCar", runBlocking { c.appSettings.icons.first().values.single() })
     }
 
     @Test fun navigateToAdd() {

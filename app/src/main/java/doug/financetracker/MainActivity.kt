@@ -68,7 +68,13 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             FinanceTrackerTheme {
-                FinanceTrackerRoot(openPending.value) { openPending.value = false }
+                val icons by (application as FinanceTrackerApp).container.appSettings.icons
+                    .collectAsStateWithLifecycle(emptyMap())
+                androidx.compose.runtime.CompositionLocalProvider(
+                    doug.financetracker.ui.components.LocalCategoryIcons provides icons
+                ) {
+                    FinanceTrackerRoot(openPending.value) { openPending.value = false }
+                }
             }
         }
     }

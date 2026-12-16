@@ -44,6 +44,26 @@ class AppSettings(
         }
     }
 
+    private val iconPrefix = "category_icon_"
+    val icons = store.data.map { prefs ->
+        prefs.asMap().mapNotNull { (k, v) ->
+            val id = k.name.takeIf { it.startsWith(iconPrefix) }?.removePrefix(iconPrefix)?.toLongOrNull()
+            if (id != null && v is String) id to v else null
+        }.toMap()
+    }
+
+    suspend fun setIcon(id: Long, symbol: String?) {
+        val key = stringPreferencesKey(iconPrefix + id)
+        store.edit { if (symbol == null) it.remove(key) else it[key] = symbol }
+    }
+
+    suspend fun clearIcons() {
+        store.edit { prefs ->
+            prefs.asMap().keys.map { it.name }.filter { it.startsWith(iconPrefix) }
+                .forEach { prefs.remove(stringPreferencesKey(it)) }
+        }
+    }
+
     enum class Chart { OFF, RING, BARS }
     private val chartKey = stringPreferencesKey("home_chart")
     val chart = store.data.map { prefs ->

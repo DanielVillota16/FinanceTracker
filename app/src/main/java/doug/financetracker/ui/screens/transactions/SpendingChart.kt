@@ -93,6 +93,10 @@ internal fun SpendingChart(chart: Chart, state: TransactionsUiState) {
             slices.forEachIndexed { i, slice ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(11.dp).background(Pastels[i], CircleShape))
+                    slice.category?.let {
+                        Spacer(Modifier.width(8.dp))
+                        doug.financetracker.ui.components.CategoryIcon(it)
+                    }
                     Text(slice.category?.name ?: stringResource(if (slice.other) R.string.chart_other else R.string.chart_none),
                         Modifier.padding(horizontal = 8.dp).weight(1f))
                     Text(Money.formatCop(slice.amount), color = Pastels[i])
