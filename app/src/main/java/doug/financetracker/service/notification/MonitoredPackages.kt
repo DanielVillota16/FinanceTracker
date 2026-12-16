@@ -13,6 +13,7 @@ object MonitoredPackages {
     /** Canonical packages shown in Settings; variants are matched via parsers. */
     val MONITORED = listOf(
         Source("com.google.android.apps.walletnfcrel", "Google Wallet"),
+        Source(doug.financetracker.domain.parser.NequiNotificationParser.PACKAGE, "Nequi"),
         Source("co.com.bbva.mb", "BBVA Colombia")
     )
 

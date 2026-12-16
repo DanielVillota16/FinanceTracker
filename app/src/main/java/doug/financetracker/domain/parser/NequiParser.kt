@@ -15,9 +15,9 @@ class NequiParser : TransactionParser {
     override val institution: String = "Nequi"
 
     private val paymentRx =
-        Regex("""pagaste\s+([\d.,]+)\s+en\s+(.+?)(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
+        Regex("""pagaste\s+\$?\s*([\d.,]+)\s+en\s+(.+?)(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
     private val receivedRx =
-        Regex("""recibiste\s+([\d.,]+)\s+de\s+(.+?)(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
+        Regex("""recibiste\s+\$?\s*([\d.,]+)\s+de\s+(.+?)(?:\s+el\s+|\s*$|\.)""", RegexOption.IGNORE_CASE)
 
     override fun canHandle(raw: String): Boolean =
         Regex("""nequi""", RegexOption.IGNORE_CASE).containsMatchIn(raw)

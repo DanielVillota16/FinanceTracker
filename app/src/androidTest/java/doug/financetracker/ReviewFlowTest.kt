@@ -56,6 +56,27 @@ class ReviewFlowTest {
         assertTrue(app.getString(R.string.settings_reset_phrase_label, "abc").contains("\"abc\""))
     }
 
+    @Test fun nequiEvidence() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val ingest = app.container.ingestSourceMessage
+        val pkg = "com.nequi.MobileApp"
+        val now = System.currentTimeMillis()
+        runBlocking {
+            ingest("NOTIFICATION", pkg, "Nequi\nPromociones", now)
+            assertEquals(0, db.pendingReviewDao().pendingCount())
+            ingest("NOTIFICATION", pkg, "Nequi\nPagaste \$9.300 en TEST", now)
+            ingest("SMS", "Nequi", "NEQUI: Pagaste 9.300,00 en TEST", now + 1000)
+            val rows = db.pendingReviewDao().findRecentPending(5)
+            assertEquals(2, rows.size)
+            assertEquals(1, rows.map { it.review.candidateId }.distinct().size)
+            ingest("NOTIFICATION", pkg, "Recibiste \$50.000 de AMIGA", now)
+            assertEquals(2, db.pendingReviewDao().findRecentPending(5).map { it.review.candidateId }.distinct().size)
+            assertEquals(0, db.transactionDao().count())
+        }
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

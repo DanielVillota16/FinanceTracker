@@ -9,7 +9,8 @@ object NotificationParserRegistry {
 
     private val parsers: List<NotificationParser> = listOf(
         GoogleWalletParser(),
-        BbvaParser()
+        BbvaParser(),
+        NequiNotificationParser()
     )
 
     fun parserFor(packageName: String): NotificationParser? =

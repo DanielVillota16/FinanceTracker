@@ -29,7 +29,7 @@ class IngestSourceMessage(
     sealed interface Result {
         data class Created(val pendingId: Long) : Result
         data class Duplicate(val sourceEventId: Long) : Result
-        data class Unsupported(val sourceEventId: Long) : Result
+        data class Unsupported(val sourceEventId: Long?) : Result
     }
 
     suspend operator fun invoke(
@@ -49,7 +49,11 @@ class IngestSourceMessage(
         // SMS routing is sender-aware first: the sender id is ground truth
         // (a Bancolombia SMS naming Davivienda must not route to Davibank).
         // Unknown senders fall back to text-only matching. Notifications keep
-        // their package-based registry with the SMS registry as fallback.
+        // their package-based registry. Ignore unrelated Nequi alerts before storage.
+        if (sourceType == "NOTIFICATION" && sourceIdentifier ==
+            doug.financetracker.domain.parser.NequiNotificationParser.PACKAGE &&
+            NotificationParserRegistry.parse(sourceIdentifier, rawContent) == null
+        ) return Result.Unsupported(null)
         val parsed = if (sourceType == "NOTIFICATION") {
             NotificationParserRegistry.parse(sourceIdentifier, rawContent)
                 ?: ParserRegistry.parse(rawContent)
@@ -131,6 +135,27 @@ class IngestSourceMessage(
                 val candidateId = row.review.candidateId ?: return@mapNotNull null
                 row.review.toDomain(row.source.toDomain()) to candidateId
             }
+        // Nequi has no card suffix. Only pair two different channels, with
+        // exact party, amount and direction and an unambiguous solo candidate.
+        val incoming = newItem.parsed
+        if (incoming.institution == "Nequi" && incoming.direction != null &&
+            incoming.amountPesos != null && !incoming.counterparty.isNullOrBlank()
+        ) {
+            val match = recent.singleOrNull { (other, _) ->
+                val prior = other.parsed
+                prior.institution == "Nequi" &&
+                    setOf(other.sourceEvent.sourceType, newItem.sourceEvent.sourceType) ==
+                    setOf("SMS", "NOTIFICATION") &&
+                    prior.direction == incoming.direction && prior.amountPesos == incoming.amountPesos &&
+                    prior.counterparty.equals(incoming.counterparty, ignoreCase = true) &&
+                    kotlin.math.abs((other.sourceEvent.eventTime ?: other.sourceEvent.receivedAt) -
+                        (newItem.sourceEvent.eventTime ?: newItem.sourceEvent.receivedAt)) <= 120_000
+            }
+            if (match != null && db.pendingReviewDao().getByCandidate(match.second).size == 1) {
+                db.pendingReviewDao().setCandidate(pendingId, match.second)
+                return
+            }
+        }
         when (val merge = CandidateMerger.decide(recent, newItem)) {
             is CandidateMerger.Decision.Join -> {
                 db.pendingReviewDao().setCandidate(pendingId, merge.candidateId)
