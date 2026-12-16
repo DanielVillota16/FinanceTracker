@@ -202,6 +202,19 @@ class ReviewFlowTest {
         choose(R.string.chart_bars, Chart.BARS)
         ui.onNodeWithText(app.getString(R.string.chart_time)).assertExists()
         choose(R.string.chart_off, Chart.OFF)
+        val filters = ui.onNodeWithContentDescription(app.getString(R.string.filters_toggle))
+        val type = ui.onNodeWithText(app.getString(R.string.filter_label_type))
+        type.assertDoesNotExist()
+        filters.performClick()
+        type.assertExists()
+        filters.performClick()
+        type.assertDoesNotExist()
+        val add = ui.onNodeWithContentDescription(app.getString(R.string.desc_add_transaction))
+            .fetchSemanticsNode().boundsInRoot
+        val amounts = ui.onAllNodesWithText("−", substring = true, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        assertTrue(amounts.isNotEmpty())
+        amounts.forEach { assertTrue("Amount under Add", !it.boundsInRoot.overlaps(add.inflate(16f))) }
         ui.onNodeWithText(app.getString(R.string.chart_time)).assertDoesNotExist()
     }
 
