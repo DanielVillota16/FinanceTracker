@@ -63,12 +63,20 @@ internal fun CategoryDialog(
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (matches.isEmpty()) Text(stringResource(R.string.no_icon))
                 key(query) {
-                    LazyVerticalGrid(GridCells.Adaptive(49.dp), Modifier.fillMaxWidth().height(215.dp)) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(48.dp),
+                        modifier = Modifier.fillMaxWidth().height(228.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         items(matches, key = { it.key }) { icon ->
-                            FilledTonalIconToggleButton(
-                                checked = selected == icon.key,
-                                onCheckedChange = { choice = icon.key }
-                            ) { Icon(icon.image(), stringResource(icon.label)) }
+                            Box(contentAlignment = Alignment.Center) {
+                                FilledTonalIconToggleButton(
+                                    modifier = Modifier.size(48.dp),
+                                    checked = selected == icon.key,
+                                    onCheckedChange = { choice = icon.key }
+                                ) { Icon(icon.image(), stringResource(icon.label)) }
+                            }
                         }
                     }
                 }
