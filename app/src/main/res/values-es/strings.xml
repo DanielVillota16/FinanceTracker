@@ -230,4 +230,6 @@
     <string name="apply_range">Aplicar</string>
     <string name="edit_account">Editar cuenta</string>
     <string name="edit_named">Editar %1$s</string>
+    <string name="daily_backup">Copia diaria con conexión</string>
+    <string name="daily_failed">No se pudo programar la copia</string>
 </resources>

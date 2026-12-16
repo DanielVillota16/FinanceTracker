@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import doug.financetracker.FinanceTrackerApp
 import doug.financetracker.R
 import doug.financetracker.domain.model.Account
+import doug.financetracker.service.DailyBackup
 import doug.financetracker.service.notification.MonitoredPackages
 import doug.financetracker.service.notification.NotificationAccess
 import doug.financetracker.ui.appContainer
@@ -238,8 +239,20 @@ fun SettingsScreen(
                 onClearError = vm::clearAuthError
             )
         }
-        if (vm.authConfigured && authSession != null) {
+        val owner = authSession?.userId
+        if (vm.authConfigured && owner != null) {
             item {
+                var daily by remember(owner) { mutableStateOf(DailyBackup.enabled(context, owner)) }
+                var failed by remember(owner) { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.daily_backup), Modifier.weight(1f))
+                    androidx.compose.material3.Switch(checked = daily, onCheckedChange = { enable ->
+                        if (!enable) DailyBackup.disable(context)
+                        failed = enable && !DailyBackup.enable(context, owner)
+                        daily = DailyBackup.enabled(context, owner)
+                    })
+                }
+                if (failed) Text(stringResource(R.string.daily_failed), color = MaterialTheme.colorScheme.error)
                 SyncCard(
                     status = syncStatus,
                     onSyncNow = vm::syncNow

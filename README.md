@@ -47,6 +47,19 @@ explicit confirmation; weak evidence stays separate for the user to resolve.
 Only transactions, accounts, tags and their links sync. Raw SMS/notification
 text, source events and candidates never leave the device.
 
+### Daily backup
+
+After signing in, turn on **Daily backup when connected** in Settings to
+schedule the same two-way sync as **Sync now**. Android chooses the run
+time based on network availability and power management. The schedule
+survives a reboot. Signing out or resetting cancels it. This updates the
+current cloud copy and does not keep historical snapshots.
+
+The sync engine uploads up to four independent transactions at once.
+Accounts and tags go first. Each transaction and its tag links still use
+one conditional save with a stable ID. No additional SQL migration is needed
+after the atomic backup migration.
+
 ## Testing a detection without spending money
 
 Settings → Test ingestion: paste a bank SMS or a `title + newline + text`

@@ -128,6 +128,27 @@ class ReviewFlowTest {
         assertEquals(old.remoteId, runBlocking { repo.getById(old.id)?.remoteId })
     }
 
+    @Test fun dailySchedule() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val daily = doug.financetracker.service.DailyBackup
+        val scheduler = app.getSystemService(android.app.job.JobScheduler::class.java)
+        try {
+            repeat(2) { assertTrue(daily.enable(app, "synthetic")) }
+            assertTrue(daily.enabled(app, "synthetic"))
+            assertTrue(!daily.enabled(app, "different"))
+            val job = scheduler.allPendingJobs.single { it.id == daily.ID }
+            assertTrue(job.isPersisted && job.isPeriodic)
+            assertEquals(86_400_000L, job.intervalMillis)
+            assertEquals(android.app.job.JobInfo.NETWORK_TYPE_ANY, job.networkType)
+            assertEquals(0, runBlocking { db.transactionDao().count() })
+        } finally {
+            daily.disable(app)
+        }
+        assertEquals(null, scheduler.getPendingJob(daily.ID))
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

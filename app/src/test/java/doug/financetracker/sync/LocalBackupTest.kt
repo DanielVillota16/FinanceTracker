@@ -79,6 +79,35 @@ class LocalBackupTest {
                 assertEquals("Synthetic", row.tags.single().name)
                 assertEquals("Test", restored.accountDao().getById(row.transaction.sourceAccountId!!)!!.name)
             }
+            withDatabase { db ->
+                sync(db)
+                val repo = RoomTransactionRepository(db, db.transactionDao(), db.tagDao(), db.accountDao())
+                val account = db.accountDao().getAll().single().id
+                repeat(40) { i ->
+                    repo.create(Transaction(type = TransactionType.EXPENSE, amount = 1000L + i,
+                        dateTime = 123456789L + i, sourceAccountId = account))
+                }
+                val engine = SyncEngine(db, provider, auth)
+                assertEquals(SyncEngine.Status.SignedOut, engine.syncNow("different-owner"))
+                engine.exclusive { assertEquals(SyncEngine.Status.Syncing, engine.syncNow()) }
+                val owner = requireNotNull(auth.currentSession()).userId
+                val elapsed = kotlin.system.measureTimeMillis {
+                    val result = engine.syncNow(owner) as SyncEngine.Status.Success
+                    assertEquals(40, result.pushed)
+                    assertEquals(0, result.errors)
+                }
+                println("40 transaction sync: $elapsed ms")
+                val repeat = engine.syncNow(owner) as SyncEngine.Status.Success
+                assertEquals(0, repeat.pushed)
+                assertEquals(0, repeat.errors)
+                assertEquals(41, db.transactionDao().count())
+            }
+            withDatabase { db ->
+                sync(db)
+                val restored = db.transactionDao().getAllWithTags()
+                assertEquals(41, restored.size)
+                assertEquals(41, restored.map { it.transaction.remoteId }.distinct().size)
+            }
             auth.signOut()
             provider.client?.close()
         }

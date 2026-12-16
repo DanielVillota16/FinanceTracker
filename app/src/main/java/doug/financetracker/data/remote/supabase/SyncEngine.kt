@@ -1,6 +1,7 @@
 package doug.financetracker.data.remote.supabase
 
 import androidx.room.withTransaction
+import doug.financetracker.data.local.relation.TransactionWithTags
 import doug.financetracker.data.local.database.FinanceDatabase
 import doug.financetracker.data.local.entity.AccountEntity
 import doug.financetracker.data.local.entity.TagEntity
@@ -24,6 +25,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * Offline-first backup sync (Phase 7). Room is the source of truth; this
@@ -67,26 +72,33 @@ class SyncEngine(
 
     private val syncLock = Mutex()
 
-    suspend fun syncNow() {
-        if (!syncLock.tryLock()) return
+    suspend fun <T> exclusive(block: suspend () -> T): T = syncLock.withLock { block() }
+
+    suspend fun syncNow(expectedUser: String? = null): Status {
+        if (!syncLock.tryLock()) return Status.Syncing
         _status.value = Status.Syncing
         try {
-            _status.value = run()
-        } catch (e: CancellationException) {
-            _status.value = Status.Idle
-            throw e
-        } catch (e: Throwable) {
-            // Throwable, not Exception: backend init failures (e.g. a missing
-            // HTTP engine) surface as Errors, and sync must never crash the app.
-            _status.value = Status.Error(e.message ?: "Sync failed.")
+            try {
+                _status.value = run(expectedUser)
+            } catch (e: CancellationException) {
+                _status.value = Status.Idle
+                throw e
+            } catch (e: Throwable) {
+                // Throwable, not Exception: backend init failures (e.g. a missing
+                // HTTP engine) surface as Errors, and sync must never crash the app.
+                _status.value = Status.Error(e.message ?: "Sync failed.")
+            }
+            return _status.value
         } finally {
             syncLock.unlock()
         }
     }
 
-    private suspend fun run(): Status {
+    private suspend fun run(expectedUser: String?): Status {
         val client = provider.client ?: return Status.NotConfigured
-        auth.currentSession() ?: return Status.SignedOut
+        client.auth.awaitInitialization()
+        val session = auth.currentSession() ?: return Status.SignedOut
+        if (expectedUser != null && session.userId != expectedUser) return Status.SignedOut
         // A stored session can be dead (expired/revoked) while still present
         // locally. Reads then silently return [] under RLS while every write
         // fails — surfacing as cryptic "0 pushed, 0 pulled, N errors". Fail
@@ -183,38 +195,20 @@ class SyncEngine(
         // transactions have no natural key, so the stable local id is the
         // only thing standing between a partial failure and a duplicate.
         val transactions = db.transactionDao().getAllWithTags()
-        for (row in transactions) {
-            var entity = row.transaction
-            if (entity.syncStatus == SyncStatus.SYNCED.name) continue
-            attempt {
-                if (entity.remoteId == null) {
-                    entity = entity.copy(remoteId = UUID.randomUUID().toString())
-                    db.withTransaction {
-                        check(db.transactionDao().getById(entity.id) == row.transaction) { "Transaction changed during sync" }
-                        db.transactionDao().update(entity)
+        // At most four independent writes in flight. Settle the batch before
+        // pulling and aggregate results on the caller to avoid racing counters.
+        val dirty = transactions.filter { it.transaction.syncStatus != SyncStatus.SYNCED.name }
+        for (batch in dirty.chunked(4)) {
+            val results = coroutineScope {
+                batch.map { row ->
+                    async {
+                        runCatching { pushTransaction(pg, row) }
+                            .onFailure { if (it is CancellationException || it !is Exception) throw it }
                     }
-                }
-                val remoteId = entity.remoteId!!
-                val sourceRemote = entity.sourceAccountId?.let { localId ->
-                    db.accountDao().getById(localId)?.remoteId
-                        ?: throw IllegalStateException("Source account not synced yet")
-                }
-                val destRemote = entity.destinationAccountId?.let { localId ->
-                    db.accountDao().getById(localId)?.remoteId
-                        ?: throw IllegalStateException("Destination account not synced yet")
-                }
-                val tagIds = row.tags.map { tag ->
-                    requireNotNull(db.tagDao().getById(tag.id)?.remoteId) { "Tag not synced yet" }
-                }
-                if (!pg.save("transactions", toRemote(entity, remoteId, sourceRemote, destRemote), tagIds)) {
-                    return@attempt // A newer server row won. Pull it below.
-                }
-                db.withTransaction {
-                    if (db.transactionDao().getById(entity.id) == entity) {
-                        db.transactionDao().update(entity.copy(syncStatus = SyncStatus.SYNCED.name))
-                    }
-                }
-                pushed++
+                }.awaitAll()
+            }
+            for (result in results) {
+                attempt { if (result.getOrThrow()) pushed++ }
             }
         }
 
@@ -307,6 +301,38 @@ class SyncEngine(
         }
 
         return Status.Success(pushed, pulled, errors, System.currentTimeMillis(), firstError)
+    }
+
+    private suspend fun pushTransaction(pg: Postgrest, row: TransactionWithTags): Boolean {
+        var entity = row.transaction
+        if (entity.remoteId == null) {
+            entity = entity.copy(remoteId = UUID.randomUUID().toString())
+            db.withTransaction {
+                check(db.transactionDao().getById(entity.id) == row.transaction) { "Transaction changed during sync" }
+                db.transactionDao().update(entity)
+            }
+        }
+        val remoteId = entity.remoteId!!
+        val sourceRemote = entity.sourceAccountId?.let { localId ->
+            db.accountDao().getById(localId)?.remoteId
+                ?: throw IllegalStateException("Source account not synced yet")
+        }
+        val destRemote = entity.destinationAccountId?.let { localId ->
+            db.accountDao().getById(localId)?.remoteId
+                ?: throw IllegalStateException("Destination account not synced yet")
+        }
+        val tagIds = row.tags.map { tag ->
+            requireNotNull(db.tagDao().getById(tag.id)?.remoteId) { "Tag not synced yet" }
+        }
+        if (!pg.save("transactions", toRemote(entity, remoteId, sourceRemote, destRemote), tagIds)) {
+            return false // A newer server row won. Pull it below.
+        }
+        db.withTransaction {
+            if (db.transactionDao().getById(entity.id) == entity) {
+                db.transactionDao().update(entity.copy(syncStatus = SyncStatus.SYNCED.name))
+            }
+        }
+        return true
     }
 
     // Natural-key lookups ---------------------------------------------------

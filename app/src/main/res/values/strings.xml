@@ -232,4 +232,6 @@
     <string name="apply_range">Apply</string>
     <string name="edit_account">Edit account</string>
     <string name="edit_named">Edit %1$s</string>
+    <string name="daily_backup">Daily backup when connected</string>
+    <string name="daily_failed">Could not schedule backup</string>
 </resources>

@@ -6,6 +6,7 @@ import doug.financetracker.domain.model.Account
 import doug.financetracker.domain.model.Tag
 import android.Manifest
 import android.app.Application
+import doug.financetracker.service.DailyBackup
 import android.content.Context
 import android.content.pm.PackageManager
 import doug.financetracker.domain.repository.AccountRepository
@@ -215,7 +216,10 @@ class SettingsViewModel(
     fun signOut() {
         viewModelScope.launch {
             try {
-                auth.signOut()
+                sync.exclusive {
+                    DailyBackup.disable(app)
+                    auth.signOut()
+                }
                 _authError.value = null
             } catch (e: Exception) {
                 _authError.value = e.message ?: "Sign-out failed."
@@ -314,9 +318,12 @@ class SettingsViewModel(
         viewModelScope.launch {
             _resetState.value = ResetState.Working
             _resetState.value = try {
-                if (wipeRemote) reset.wipeRemote()
-                reset.wipeLocalData()
-                reset.signOut()
+                sync.exclusive {
+                    DailyBackup.disable(app)
+                    if (wipeRemote) reset.wipeRemote()
+                    reset.wipeLocalData()
+                    reset.signOut()
+                }
                 ResetState.Done(wipeRemote)
             } catch (e: Exception) {
                 ResetState.Failed(e.message ?: "Reset failed; local data is intact.")
