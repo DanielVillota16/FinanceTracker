@@ -209,12 +209,17 @@ class ReviewFlowTest {
         type.assertExists()
         filters.performClick()
         type.assertDoesNotExist()
-        val add = ui.onNodeWithContentDescription(app.getString(R.string.desc_add_transaction))
-            .fetchSemanticsNode().boundsInRoot
-        val amounts = ui.onAllNodesWithText("−", substring = true, useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        assertTrue(amounts.isNotEmpty())
-        amounts.forEach { assertTrue("Amount under Add", !it.boundsInRoot.overlaps(add.inflate(16f))) }
+        // Scrolling past Add must never resize individual transaction cards.
+        fun checkCardWidths() {
+            val cards = ui.onAllNodes(hasClickAction() and hasText("−", substring = true))
+                .fetchSemanticsNodes()
+            assertTrue(cards.size >= 2)
+            assertEquals(1, cards.map { it.boundsInRoot.width }.distinct().size)
+        }
+        checkCardWidths()
+        ui.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        ui.waitForIdle()
+        checkCardWidths()
         ui.onNodeWithText(app.getString(R.string.chart_time)).assertDoesNotExist()
     }
 

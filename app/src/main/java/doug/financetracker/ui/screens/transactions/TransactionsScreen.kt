@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -104,9 +100,6 @@ fun TransactionsScreen(
     }
 
     var searching by rememberSaveable { mutableStateOf(false) }
-    val listState = rememberLazyListState()
-    // The 56dp button sits 16dp above the bottom. Leave an extra 8dp around it.
-    val buttonZone = with(LocalDensity.current) { 80.dp.roundToPx() }
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         floatingActionButton = {
@@ -124,7 +117,6 @@ fun TransactionsScreen(
         // Easy Mode) a fixed header would consume the whole viewport and
         // starve the inner list of height, making it look empty/unscrollable.
         LazyColumn(
-            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -275,17 +267,7 @@ fun TransactionsScreen(
                 }
             } else {
                 items(state.items, key = { it.transaction.id }) { item ->
-                    // Only inset rows reaching the button. Offsets and the viewport
-                    // end share the same origin, including the list's top padding.
-                    val besideButton by remember(listState, item.transaction.id, buttonZone) {
-                        derivedStateOf {
-                            val layout = listState.layoutInfo
-                            val row = layout.visibleItemsInfo.firstOrNull { it.key == item.transaction.id }
-                            row != null && row.offset + row.size > layout.viewportEndOffset - buttonZone
-                        }
-                    }
                     TransactionRow(
-                        modifier = Modifier.padding(end = if (besideButton) 64.dp else 0.dp),
                         item = item,
                         onClick = { onEdit(item.transaction.id) }
                     )
