@@ -100,7 +100,7 @@
     <!-- Add / edit transaction -->
     <string name="add_title_edit">Editar transacción</string>
     <string name="add_title_add">Añadir transacción</string>
-    <string name="add_amount_label">Monto (COP)</string>
+    <string name="add_amount_label">Valor (COP)</string>
     <string name="add_account_from">Cuenta origen</string>
     <string name="add_account_to">Cuenta destino</string>
     <string name="add_account_single">Cuenta</string>

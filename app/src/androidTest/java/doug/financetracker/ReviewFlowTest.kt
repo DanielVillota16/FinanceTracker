@@ -191,6 +191,20 @@ class ReviewFlowTest {
         ui.onNodeWithText(app.getString(R.string.chart_time)).assertDoesNotExist()
     }
 
+    @Test fun groupedAmount() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        openTab(R.string.nav_tab_add)
+        ui.onNodeWithText("$").assertIsDisplayed()
+        val input = ui.onAllNodes(hasSetTextAction())[0]
+        input.performTextInput("5000")
+        input.assertTextContains("5,000")
+        ui.onNode(hasText(app.getString(R.string.action_add_transaction)) and hasClickAction()).performScrollTo().performClick()
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        ui.waitUntil(5000) { runBlocking { db.transactionDao().count() == 1 } }
+        assertEquals(5000L, runBlocking { db.transactionDao().getAllWithTags().single().transaction.amount })
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_add)
         ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()

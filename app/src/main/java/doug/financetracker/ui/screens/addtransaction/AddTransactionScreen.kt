@@ -123,7 +123,11 @@ fun AddTransactionScreen(
             value = s.amountText,
             onValueChange = vm::onAmountChange,
             label = { Text(stringResource(R.string.add_amount_label)) },
-            prefix = { Text("$") },
+            leadingIcon = {
+                Text("$", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+            },
+            visualTransformation = PesoGrouping,
+            textStyle = MaterialTheme.typography.headlineSmall,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
                 imeAction = androidx.compose.ui.text.input.ImeAction.Next
@@ -251,7 +255,7 @@ fun AddTransactionScreen(
         s.formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
         Button(
-            onClick = vm::save,
+            onClick = { vm.save(s.sourceAccountId, s.destinationAccountId) },
             enabled = !s.isSaving,
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (s.isEditMode) stringResource(R.string.action_save_changes) else stringResource(R.string.action_add_transaction)) }

@@ -191,7 +191,10 @@ class AddTransactionViewModel(
         formOnly.update { it.copy(type = type, accountError = null) }
     }
 
-    fun onAmountChange(v: String) = formOnly.update { it.copy(amountText = v, amountInvalid = false) }
+    fun onAmountChange(v: String) {
+        val digits = pesoDigits(v)
+        formOnly.update { it.copy(amountText = digits ?: it.amountText, amountInvalid = digits == null) }
+    }
     fun onDescriptionChange(v: String) = formOnly.update { it.copy(description = v) }
     fun onCounterpartyChange(v: String) = formOnly.update { it.copy(counterparty = v) }
     fun onSourceAccountChange(id: Long?) =
@@ -212,9 +215,14 @@ class AddTransactionViewModel(
         }
     }
 
-    fun save() {
-        val s = formOnly.value
-        if (s.isSaving || s.saved) return
+    fun save(displayedSource: Long? = null, displayedDestination: Long? = null) {
+        val raw = formOnly.value
+        if (raw.isSaving || raw.saved || raw.amountInvalid) return
+        // The account dropdown can be populated by the reactive defaults in state.
+        val s = raw.copy(
+            sourceAccountId = raw.sourceAccountId ?: displayedSource,
+            destinationAccountId = raw.destinationAccountId ?: displayedDestination
+        )
         val amount = parseAmountToPesos(s.amountText)
         if (amount == null) {
             formOnly.update { it.copy(amountInvalid = true) }
@@ -236,7 +244,7 @@ class AddTransactionViewModel(
             formOnly.update { it.copy(accountError = accountError) }
             return
         }
-        if (!formOnly.compareAndSet(s, s.copy(isSaving = true, formError = null))) return
+        if (!formOnly.compareAndSet(raw, s.copy(isSaving = true, formError = null))) return
         viewModelScope.launch {
             try {
                 pendingRepo.atomic {
