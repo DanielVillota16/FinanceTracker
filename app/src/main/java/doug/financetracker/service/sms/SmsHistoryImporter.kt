@@ -35,14 +35,15 @@ object SmsHistoryImporter {
         ingest: IngestSourceMessage,
         daysBack: Long?,
         extraSenders: Set<String> = emptySet(),
-        now: Long = System.currentTimeMillis()
+        now: Long = System.currentTimeMillis(),
+        sinceMillis: Long? = null
     ): Result = withContext(Dispatchers.IO) {
         if (context.checkSelfPermission(Manifest.permission.READ_SMS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             return@withContext Result(error = "SMS permission not granted.")
         }
-        val rows = readInbox(context, daysBack, now) ?: return@withContext Result(
+        val rows = readInbox(context, sinceMillis ?: daysBack?.let { require(it > 0); now - it * 86_400_000L }) ?: return@withContext Result(
             error = "Could not read the SMS inbox."
         )
         importRows(rows, now, isSupported = { SupportedSmsSenders.isSupported(it, extraSenders) }) { row ->
@@ -58,9 +59,7 @@ object SmsHistoryImporter {
         }
     }
 
-    private fun readInbox(context: Context, daysBack: Long?, now: Long): List<SmsRow>? {
-        if (daysBack != null) require(daysBack > 0) { "daysBack must be positive" }
-        val since = daysBack?.let { now - it * 24L * 60L * 60L * 1000L }
+    private fun readInbox(context: Context, since: Long?): List<SmsRow>? {
         return try {
             context.contentResolver.query(
                 Telephony.Sms.Inbox.CONTENT_URI,

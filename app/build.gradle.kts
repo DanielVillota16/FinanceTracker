@@ -14,6 +14,8 @@ val localProps = Properties().apply {
         ?.inputStream()?.use(::load)
 }
 
+val deviceTest = providers.gradleProperty("financeDeviceTest").orNull == "true"
+
 android {
     namespace = "doug.financetracker"
     compileSdk {
@@ -38,6 +40,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (deviceTest) {
+                applicationIdSuffix = ".uitest"
+                buildConfigField("String", "SUPABASE_URL", "\"\"")
+                buildConfigField("String", "SUPABASE_KEY", "\"\"")
+            }
+        }
         release {
             // Release signing comes from gitignored local.properties
             // (RELEASE_STORE_FILE/PASSWORD, RELEASE_KEY_ALIAS/PASSWORD).

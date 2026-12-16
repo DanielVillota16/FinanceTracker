@@ -42,3 +42,14 @@ After parser/sync/permission changes: install via `installDebug`, paste real mes
 - Schema change → new migration + extend `MigrationChainTest`; keep `app/schemas/` export.
 - New UI string → add to both locales; check format-arg parity (script in commit history greps `%` args).
 - New ViewModel message → code/enum + screen resolution, never literals.
+
+## Isolated Android checks
+
+Use an empty, disposable AOSP emulator with adb, SMS and sqlite3 available.
+Run `ANDROID_SERIAL=emulator-5580 scripts/test-emulator.sh` with its actual serial.
+The script clears only the .uitest package and leaves a synthetic SMS in the
+emulator inbox. Reimport is limited to the current run. The debug-only
+`-PfinanceDeviceTest=true` option sets a separate package and disables Supabase.
+The suite checks navigation, duplicate ingestion, explicit confirmation, SMS
+broadcast delivery and inbox reimport after confirmation. Repeat at large
+font sizes and in Spanish. Do not distribute the .uitest APK.

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Run only on a disposable, empty Android emulator. Never touch the normal app.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${ANDROID_SERIAL:?Set ANDROID_SERIAL to your disposable emulator serial}"
+[[ "$ANDROID_SERIAL" == emulator-* && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+package=doug.financetracker.uitest
+suite=doug.financetracker.ReviewFlowTest
+run_test() {
+    local result
+    result=$(adb shell am instrument -w "$@" "$package.test/androidx.test.runner.AndroidJUnitRunner")
+    printf '%s\n' "$result"
+    grep -Eq '^OK \([1-9][0-9]* tests?\)' <<<"$result"
+}
+./gradlew -PfinanceDeviceTest=true :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell pm clear "$package"
+run_test -e class "$suite#navigateToAdd,$suite#purchaseRequiresExplicitConfirmation"
+adb shell pm grant "$package" android.permission.RECEIVE_SMS
+adb shell pm grant "$package" android.permission.READ_SMS
+since=$(adb shell date +%s | tr -d '\r')000
+adb emu sms send 85540 'Bancolombia: Compraste $12.345,00 en PRUEBA con tu T.Deb *8494, el 15/12/2026 a las 09:27. Estamos cerca'
+for attempt in {1..20}; do
+    if adb shell "run-as $package sqlite3 databases/finance_tracker.db \"SELECT COUNT(*) FROM pending_reviews WHERE status='PENDING'\"" | grep -q '^1'; then break; fi
+    sleep 1
+done
+run_test -e liveSms true -e since "$since" -e class "$suite#deliveredSmsIsNotReimported"

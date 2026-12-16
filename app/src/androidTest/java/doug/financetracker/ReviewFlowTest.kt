@@ -1,0 +1,75 @@
+package doug.financetracker
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import doug.financetracker.domain.usecase.IngestSourceMessage
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+
+class ReviewFlowTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    private fun openTab(label: Int) {
+        ui.onNodeWithContentDescription(ui.activity.getString(label), useUnmergedTree = true).performClick()
+    }
+
+    @Test fun navigateToAdd() {
+        openTab(R.string.nav_tab_add)
+        ui.onNodeWithText(ui.activity.getString(R.string.add_amount_label)).assertIsDisplayed()
+    }
+
+    // Run separately after the emulator console delivers a synthetic bank SMS.
+    @Test fun deliveredSmsIsNotReimported() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val args = androidx.test.platform.app.InstrumentationRegistry.getArguments()
+        assumeTrue(args.getString("liveSms") == "true")
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        runBlocking {
+            assertEquals(1, db.pendingReviewDao().pendingCount())
+            val id = db.pendingReviewDao().findRecentPending(1).single().review.id
+            app.container.confirmPendingItem.confirm(id)
+            val result = doug.financetracker.service.sms.SmsHistoryImporter.importFromInbox(
+                app, app.container.ingestSourceMessage, null,
+                sinceMillis = args.getString("since")?.toLong()
+            )
+            assertEquals(null, result.error)
+            assertTrue(result.duplicates > 0)
+            assertEquals(0, result.created)
+            assertEquals(0, db.pendingReviewDao().pendingCount())
+        }
+    }
+
+    @Test fun purchaseRequiresExplicitConfirmation() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest") && BuildConfig.SUPABASE_URL.isBlank())
+        val app = ui.activity.application as FinanceTrackerApp
+        val container = app.container
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val merchant = "TESTSHOP"
+        val body = "Bancolombia: Compraste \$29.000,00 en $merchant con tu T.Deb *8494, " +
+            "el 21/09/2026 a las 08:27. Estamos cerca"
+        val now = System.currentTimeMillis()
+        val initial = runBlocking {
+            val count = db.transactionDao().count()
+            val ingest = container.ingestSourceMessage
+            assertTrue(ingest("SMS", "85540", body, now) is IngestSourceMessage.Result.Created)
+            assertTrue(ingest("SMS", "85540", body, now) is IngestSourceMessage.Result.Duplicate)
+            assertEquals(count, db.transactionDao().count())
+            count
+        }
+        openTab(R.string.nav_tab_pending)
+        val confirm = ui.activity.getString(R.string.action_confirm)
+        ui.waitUntil(10000) { ui.onAllNodesWithText(confirm).fetchSemanticsNodes().size == 1 }
+        ui.onNodeWithText(merchant, substring = true).assertExists()
+        ui.onNodeWithText(confirm).performScrollTo().performClick()
+        ui.waitUntil(10000) { runBlocking { db.pendingReviewDao().pendingCount() == 0 } }
+        runBlocking {
+            assertEquals(initial + 1, db.transactionDao().count())
+            assertEquals(29000L, db.transactionDao().getAllWithTags().first().transaction.amount)
+        }
+    }
+}
