@@ -72,6 +72,9 @@ class ReviewFlowTest {
         val pkg = "com.nequi.MobileApp"
         val now = System.currentTimeMillis()
         runBlocking {
+            ingest("NOTIFICATION", "co.com.bbva.mb",
+                "Ingreso a App BBVA\nBBVA te informa que ingresaste a la App el 2026-12-17 a las 22:27", now)
+            assertEquals(0, db.sourceEventDao().count())
             ingest("NOTIFICATION", pkg, "Nequi\nPromociones", now)
             assertEquals(0, db.pendingReviewDao().pendingCount())
             ingest("NOTIFICATION", pkg, "Nequi\nPagaste \$9.300 en TEST", now)
@@ -90,6 +93,13 @@ class ReviewFlowTest {
             assertEquals(4, db.pendingReviewDao().findRecentPending(5).map { it.review.candidateId }.distinct().size)
             assertEquals(0, db.transactionDao().count())
         }
+        openTab(R.string.nav_tab_pending)
+        val title = ui.onNodeWithText(app.getString(R.string.pending_title))
+        title.assertIsDisplayed()
+        ui.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        title.assertIsNotDisplayed()
+        openTab(R.string.nav_tab_pending)
+        title.assertIsDisplayed()
     }
 
     @Test fun pendingBadge() {
@@ -217,9 +227,39 @@ class ReviewFlowTest {
             assertEquals(1, cards.map { it.boundsInRoot.width }.distinct().size)
         }
         checkCardWidths()
-        ui.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        val list = ui.onNode(hasScrollToIndexAction())
+        fun drag(fraction: Float) = list.performTouchInput {
+            down(center)
+            repeat(20) { moveBy(androidx.compose.ui.geometry.Offset(0f, height * fraction / 20), 16L) }
+            advanceEventTime(160)
+            up()
+        }
+        drag(-0.32f)
         ui.waitForIdle()
         checkCardWidths()
+        val overview = ui.onNodeWithText(app.getString(R.string.overview))
+        overview.assertIsNotDisplayed()
+        addButton().assertDoesNotExist()
+        drag(0.1f)
+        addButton().assertIsDisplayed()
+        overview.assertIsNotDisplayed()
+        openTab(R.string.nav_tab_home)
+        overview.assertIsDisplayed()
+        addButton().assertIsDisplayed()
+        drag(-0.32f)
+        addButton().assertDoesNotExist()
+        openTab(R.string.nav_tab_pending)
+        openTab(R.string.nav_tab_home)
+        overview.assertIsDisplayed()
+        addButton().assertIsDisplayed()
+        val search = ui.onNodeWithContentDescription(app.getString(R.string.search_label))
+        search.assertIsNotSelected().performClick()
+        search.assertIsSelected()
+        ui.onNode(hasSetTextAction()).performTextInput("Casa")
+        search.performClick().assertIsSelected()
+        search.performClick()
+        ui.onNode(hasSetTextAction()).performTextClearance()
+        search.performClick().assertIsNotSelected()
         ui.onNodeWithText(app.getString(R.string.chart_time)).assertDoesNotExist()
     }
 

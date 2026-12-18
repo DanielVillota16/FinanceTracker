@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -53,6 +54,7 @@ import kotlinx.coroutines.flow.collectLatest
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PendingScreen(
+    listState: LazyListState,
     onEdit: (Long) -> Unit,
     snackbar: SnackbarHostState
 ) {
@@ -120,6 +122,7 @@ fun PendingScreen(
     // Single scrolling list (same Easy-Mode rationale as TransactionsScreen:
     // a fixed header would starve the inner list of height at large scales).
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().padding(16.dp),
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)

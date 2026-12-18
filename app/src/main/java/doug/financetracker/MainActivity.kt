@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inbox
@@ -84,6 +85,8 @@ private enum class TopDestination(
 @Composable
 fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) {
     val navController = rememberNavController()
+    val homeList = rememberLazyListState()
+    val pendingList = rememberLazyListState()
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
     val snackbar = remember { SnackbarHostState() }
@@ -125,7 +128,12 @@ fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) 
                     },
                     label = { Text(stringResource(dest.labelRes)) },
                     selected = selected,
-                    onClick = {
+                    onClick = tabClick@{
+                        if (dest == TopDestination.TRANSACTIONS) homeList.requestScrollToItem(0)
+                        if (selected) {
+                            if (dest == TopDestination.PENDING) pendingList.requestScrollToItem(0)
+                            return@tabClick
+                        }
                         navController.navigate(dest.route) {
                             popUpTo(navController.graph.findStartDestination().id) {
                                 saveState = true
@@ -149,6 +157,7 @@ fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) 
             ) {
                 composable(Routes.TRANSACTIONS) {
                     TransactionsScreen(
+                        listState = homeList,
                         onAdd = {
                             navController.navigate(Routes.addTransaction()) { launchSingleTop = true }
                         },
@@ -157,6 +166,7 @@ fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) 
                 }
                 composable(Routes.PENDING) {
                     PendingScreen(
+                        listState = pendingList,
                         onEdit = { pendingId ->
                             navController.navigate(Routes.pendingEdit(pendingId))
                         },

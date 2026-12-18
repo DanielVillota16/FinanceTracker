@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +21,10 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -35,6 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -57,6 +67,7 @@ import doug.financetracker.ui.vmFactory
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionsScreen(
+    listState: LazyListState,
     onAdd: () -> Unit,
     onEdit: (Long) -> Unit
 ) {
@@ -100,16 +111,31 @@ fun TransactionsScreen(
     }
 
     var searching by rememberSaveable { mutableStateOf(false) }
+    // Track actual vertical drags. A fling settling at the end of the list
+    // must not reverse the user's last gesture or consume any of the scroll.
+    var scrollingDown by rememberSaveable { mutableStateOf(false) }
+    val scrollObserver = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && consumed.y != 0f) {
+                    scrollingDown = consumed.y < 0f
+                }
+                return Offset.Zero
+            }
+        }
+    }
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onAdd,
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Icon(Icons.Default.Add, stringResource(R.string.desc_add_transaction))
+            if (!listState.canScrollBackward || !scrollingDown) {
+                FloatingActionButton(
+                    onClick = onAdd,
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Default.Add, stringResource(R.string.desc_add_transaction))
+                }
             }
         }
     ) { padding ->
@@ -117,27 +143,27 @@ fun TransactionsScreen(
         // Easy Mode) a fixed header would consume the whole viewport and
         // starve the inner list of height, making it look empty/unscrollable.
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            state = listState,
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)
+                .nestedScroll(scrollObserver),
             contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.overview), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                    FilledTonalIconButton(onClick = { searching = !searching }) {
-                        Icon(Icons.Default.Search, stringResource(R.string.search_label))
-                    }
-                    FilledTonalIconButton(
-                        onClick = { expanded = !expanded },
-                        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = if (expanded) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (expanded) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    ) {
-                        Icon(Icons.Default.Tune, stringResource(R.string.filters_toggle))
-                    }
+                    OverviewButton(
+                        icon = Icons.Default.Search,
+                        label = stringResource(R.string.search_label),
+                        active = searching || state.query.isNotBlank(),
+                        onClick = { searching = !searching }
+                    )
+                    OverviewButton(
+                        icon = Icons.Default.Tune,
+                        label = stringResource(R.string.filters_toggle),
+                        active = expanded,
+                        onClick = { expanded = !expanded }
+                    )
                 }
             }
             if (searching) item {
@@ -324,5 +350,20 @@ private fun ActiveFilterSummary(
             modifier = Modifier.weight(1f)
         )
         TextButton(onClick = onClear) { Text(stringResource(R.string.action_clear), maxLines = 1) }
+    }
+}
+
+@Composable
+private fun OverviewButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { selected = active },
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = if (active) colors.primary else colors.secondaryContainer,
+            contentColor = if (active) colors.onPrimary else colors.onSecondaryContainer
+        )
+    ) {
+        Icon(icon, contentDescription = label)
     }
 }
