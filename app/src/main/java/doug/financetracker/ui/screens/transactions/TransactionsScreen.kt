@@ -1,5 +1,13 @@
 package doug.financetracker.ui.screens.transactions
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -127,7 +135,13 @@ fun TransactionsScreen(
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         floatingActionButton = {
-            if (!listState.canScrollBackward || !scrollingDown) {
+            AnimatedVisibility(
+                visible = !listState.canScrollBackward || !scrollingDown,
+                enter = fadeIn(tween(180, easing = LinearOutSlowInEasing)) +
+                    scaleIn(tween(220, easing = LinearOutSlowInEasing), initialScale = 0.68f),
+                exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                    scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.68f)
+            ) {
                 FloatingActionButton(
                     onClick = onAdd,
                     shape = CircleShape,
