@@ -46,17 +46,12 @@ class IngestSourceMessage(
         db.sourceEventDao().getByFingerprint(fingerprint)?.let {
             return Result.Duplicate(it.id)
         }
-        // SMS routing is sender-aware first: the sender id is ground truth
-        // (a Bancolombia SMS naming Davivienda must not route to Davibank).
-        // Unknown senders fall back to text-only matching. Notifications keep
-        // their package-based registry. Ignore unrelated Nequi alerts before storage.
-        if (sourceType == "NOTIFICATION" && sourceIdentifier ==
-            doug.financetracker.domain.parser.NequiNotificationParser.PACKAGE &&
-            NotificationParserRegistry.parse(sourceIdentifier, rawContent) == null
-        ) return Result.Unsupported(null)
+        // A monitored app can also send login or service alerts. Respect
+        // its parser's rejection before storage, without retrying it as SMS.
         val parsed = if (sourceType == "NOTIFICATION") {
-            NotificationParserRegistry.parse(sourceIdentifier, rawContent)
-                ?: ParserRegistry.parse(rawContent)
+            val parser = NotificationParserRegistry.parserFor(sourceIdentifier)
+            if (parser != null) parser.parse(rawContent) ?: return Result.Unsupported(null)
+            else ParserRegistry.parse(rawContent)
         } else {
             ParserRegistry.parse(rawContent, sender = sourceIdentifier)
         }

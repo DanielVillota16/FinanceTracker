@@ -16,7 +16,7 @@ object NotificationParserRegistry {
     fun parserFor(packageName: String): NotificationParser? =
         parsers.firstOrNull { it.matchesPackage(packageName) }
 
-    /** Best-effort interpretation; null when the package is not monitored. */
+    /** Best-effort interpretation; null for unmonitored packages or unrelated alerts. */
     fun parse(packageName: String, text: String): ParsedTransaction? =
         parserFor(packageName)?.parse(text)
 

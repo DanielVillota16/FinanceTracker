@@ -6,6 +6,7 @@ import doug.financetracker.domain.parser.Direction
 import doug.financetracker.domain.parser.TransactionKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -100,8 +101,24 @@ class BbvaParserTest {
     }
 
     @Test
-    fun `unknown bbva text returns low confidence`() {
-        val result = parser.parse("BBVA: Tienes un nuevo mensaje")
+    fun serviceAlertsAreIgnored() {
+        listOf(
+            "BBVA: Tienes un nuevo mensaje",
+            "Ingreso a App BBVA\nBBVA te informa que ingresaste a la App el 2026-12-17 a las 22:27",
+            "BBVA: Código de verificación para tu compra por \$50.000 en Tienda",
+            "BBVA: Consulta tus pagos y movimientos al 601 401 0000",
+            "Tu saldo disponible es COP 250.000",
+            "BBVA: Movimiento del 2026-12-17 a las 22:27"
+        ).forEach {
+            assertNull(it, parser.parse(it))
+            assertTrue(!parser.canHandle(it))
+        }
+    }
+
+    @Test
+    fun unknownMovementUsesCurrencyAmountInsteadOfDateOrCardDigits() {
+        val result = parser.parse("BBVA: Movimiento 2026-12-17 en *1234 por COP 82.300.")
+        assertEquals(82_300L, result?.amountPesos)
         assertNotNull(result)
         assertEquals(TransactionKind.UNKNOWN, result!!.transactionKind)
         assertEquals(Confidence.LOW, result.confidence)

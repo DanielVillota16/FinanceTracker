@@ -72,6 +72,19 @@ class DatabasePipelineTest {
     }
 
     @Test
+    fun bbvaLoginDoesNotCreateSourceOrReview() = runTest {
+        val login = "Ingreso a App BBVA\n" +
+            "BBVA te informa que ingresaste a la App el 2026-12-17 a las 22:27 desde el dispositivo Android 17 samsung SM-A556E.\n\n" +
+            "Ahora podrás consultar tu saldo, descargar tus extractos, ver tus movimientos bancarios, acceder y contratar " +
+            "productos del banco, además de hacer pagos, compras o transacciones por PSE, transferencias a otros bancos y pagar productos BBVA.\n\n" +
+            "Si no realizaste esta operación, comunícate al 601 401 0000 o al 018000 912 227. Recuerda que en BBVA nunca " +
+            "te pediremos tus datos, claves, códigos o productos por teléfono ni por correo electrónico."
+        assertEquals(IngestSourceMessage.Result.Unsupported(null), ingest("NOTIFICATION", "co.com.bbva.mb", login))
+        assertEquals(0, db.sourceEventDao().count())
+        assertEquals(0, db.pendingReviewDao().pendingCount())
+    }
+
+    @Test
     fun `same sms twice ingests once`() = runTest {
         val sms = "Bancolombia: Compraste \$29.000,00 en BOLD SA*20 DE JU con tu T.Deb " +
             "*0757, el 21/09/2026 a las 08:27. Estamos cerca"

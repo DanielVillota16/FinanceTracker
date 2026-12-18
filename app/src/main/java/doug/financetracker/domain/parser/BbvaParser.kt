@@ -47,14 +47,24 @@ class BbvaParser : NotificationParser {
     override fun matchesPackage(packageName: String): Boolean =
         "bbva" in packageName.lowercase()
 
-    override fun canHandle(raw: String): Boolean =
-        Regex("""bbva""", RegexOption.IGNORE_CASE).containsMatchIn(raw) ||
-            bbvaCardPurchaseRx.containsMatchIn(raw) ||
-            purchaseRx.containsMatchIn(raw) || incomeRx.containsMatchIn(raw) ||
-            incomeAltRx.containsMatchIn(raw) || transferRx.containsMatchIn(raw) ||
-            atmRx.containsMatchIn(raw)
+    // Login notices also mention payments, dates and phone numbers.
+    // Never infer a fallback amount from bare digits.
+    private val serviceNotice = Regex(
+        """^\s*(?:BBVA\s*:?\s*)?(?:ingreso a (?:la )?app|ingresaste a (?:la )?app|inicio de sesi[oó]n|c[oó]digo de (?:seguridad|verificaci[oó]n)|clave din[aá]mica)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val movement = Regex(
+        """\b(?:compra|compraste|pago|pagaste|cargo|cobro|d[eé]bito|debitamos|abonamos|abono|retiro|retiraste|recibiste|transferencia|transferiste|enviaste|consignaci[oó]n|devoluci[oó]n|reverso|transacci[oó]n|movimiento)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val currencyAmount = Regex(
+        """(?:\$|\bCOP)\s*(\d+(?:[.,]\d+)*)""", RegexOption.IGNORE_CASE
+    )
+
+    override fun canHandle(raw: String): Boolean = parse(raw) != null
 
     override fun parse(raw: String): ParsedTransaction? {
+        if (serviceNotice.containsMatchIn(raw)) return null
         val warnings = mutableListOf<String>()
         val timestamp = ParserUtils.extractTimestamp(raw, warnings)
 
@@ -176,9 +186,11 @@ class BbvaParser : NotificationParser {
             )
         }
 
+        if (!movement.containsMatchIn(raw)) return null
+        val money = currencyAmount.find(raw) ?: return null
         warnings += "Recognized as BBVA but no known shape matched."
         return ParsedTransaction(
-            amountPesos = ParserUtils.extractAmount(raw),
+            amountPesos = CopAmountParser.parse(money.groupValues[1]),
             direction = null,
             transactionKind = TransactionKind.UNKNOWN,
             possibleKinds = listOf(TransactionKind.EXPENSE, TransactionKind.INCOME, TransactionKind.TRANSFER),
