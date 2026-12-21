@@ -60,6 +60,7 @@ import doug.financetracker.util.formatTime
 fun AddTransactionScreen(
     editId: Long?,
     pendingId: Long?,
+    voice: Boolean = false,
     onDone: () -> Unit
 ) {
     val context = LocalContext.current
@@ -74,6 +75,28 @@ fun AddTransactionScreen(
         }
     )
     val s by vm.state.collectAsStateWithLifecycle()
+    if (voice && s.voiceTranscript == null) {
+        VoiceCapture(onResult = vm::prepareVoice, onCancel = onDone)
+        return
+    }
+    s.possibleDuplicate?.let { match ->
+        AlertDialog(
+            onDismissRequest = vm::cancelDuplicate,
+            title = { Text(stringResource(R.string.voice_duplicate)) },
+            text = {
+                Text(stringResource(if (match == VoiceMatch.PENDING) R.string.voice_duplicate_pending
+                    else R.string.voice_duplicate_saved))
+            },
+            dismissButton = {
+                TextButton(onClick = vm::cancelDuplicate) { Text(stringResource(R.string.action_cancel)) }
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.save(allowDuplicate = true) }) {
+                    Text(stringResource(R.string.voice_save_anyway))
+                }
+            }
+        )
+    }
     var creatingCategory by remember { mutableStateOf(false) }
     if (creatingCategory) {
         doug.financetracker.ui.components.CategoryDialog(null, s.existingTags, { creatingCategory = false }) {
@@ -103,10 +126,23 @@ fun AddTransactionScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (s.isEditMode) stringResource(R.string.add_title_edit) else stringResource(R.string.add_title_add),
+            text = stringResource(when {
+                voice -> R.string.voice_review
+                s.isEditMode -> R.string.add_title_edit
+                else -> R.string.add_title_add
+            }),
             style = MaterialTheme.typography.headlineSmall
         )
 
+        s.voiceTranscript?.let { text ->
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.voice_check), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = vm::retryVoice, enabled = !s.isSaving) {
+                    Text(stringResource(R.string.voice_retry))
+                }
+            }
+        }
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             TransactionType.entries.forEachIndexed { index, type ->
                 SegmentedButton(

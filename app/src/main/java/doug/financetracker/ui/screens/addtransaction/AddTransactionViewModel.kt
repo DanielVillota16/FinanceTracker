@@ -1,5 +1,7 @@
 package doug.financetracker.ui.screens.addtransaction
 
+import doug.financetracker.domain.parser.SpanishVoiceParser
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import doug.financetracker.data.repository.RoomTransactionRepository
@@ -33,7 +35,11 @@ enum class AccountFormError {
     REQUIRED
 }
 
+enum class VoiceMatch { PENDING, SAVED }
+
 data class AddTransactionUiState(
+    val voiceTranscript: String? = null,
+    val possibleDuplicate: VoiceMatch? = null,
     val isEditMode: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
     val amountText: String = "",
@@ -215,7 +221,43 @@ class AddTransactionViewModel(
         }
     }
 
-    fun save(displayedSource: Long? = null, displayedDestination: Long? = null) {
+    fun prepareVoice(text: String) {
+        if (editId != null || pendingId != null || text.isBlank()) return
+        val current = state.value
+        val draft = SpanishVoiceParser.parse(text, current.accounts, current.existingTags)
+        val now = System.currentTimeMillis()
+        formOnly.value = AddTransactionUiState(
+            voiceTranscript = text,
+            type = draft.type,
+            amountText = draft.amount?.toString().orEmpty(),
+            sourceAccountId = draft.source,
+            destinationAccountId = draft.destination,
+            suppressAccountDefault = true,
+            counterparty = draft.counterparty,
+            selectedTagIds = setOfNotNull(draft.category),
+            dateMillis = startOfLocalDayUtc(now) - draft.daysAgo * 86_400_000L,
+            hour = hourOf(now),
+            minute = minuteOf(now)
+        )
+    }
+
+    fun retryVoice() = formOnly.update { it.copy(voiceTranscript = null) }
+    fun cancelDuplicate() = formOnly.update { it.copy(possibleDuplicate = null) }
+
+    // Same amount and local day is a warning only. Never merge or dismiss
+    // bank evidence automatically, even if the user saves a separate entry.
+    private suspend fun findVoiceMatch(amount: Long, day: Long): VoiceMatch? {
+        if (pendingRepo.observePending().first().any { item ->
+                val time = item.parsed.timestampMillis ?: item.sourceEvent.eventTime ?: item.sourceEvent.receivedAt
+                item.parsed.amountPesos == amount && startOfLocalDayUtc(time) == day
+            }) return VoiceMatch.PENDING
+        if (transactions.observeDetails().first().any {
+                it.transaction.amount == amount && startOfLocalDayUtc(it.transaction.dateTime) == day
+            }) return VoiceMatch.SAVED
+        return null
+    }
+
+    fun save(displayedSource: Long? = null, displayedDestination: Long? = null, allowDuplicate: Boolean = false) {
         val raw = formOnly.value
         if (raw.isSaving || raw.saved || raw.amountInvalid) return
         // The account dropdown can be populated by the reactive defaults in state.
@@ -244,9 +286,16 @@ class AddTransactionViewModel(
             formOnly.update { it.copy(accountError = accountError) }
             return
         }
-        if (!formOnly.compareAndSet(raw, s.copy(isSaving = true, formError = null))) return
+        if (!formOnly.compareAndSet(raw, s.copy(isSaving = true, formError = null, possibleDuplicate = null))) return
         viewModelScope.launch {
             try {
+                if (s.voiceTranscript != null && !allowDuplicate) {
+                    val match = findVoiceMatch(amount, s.dateMillis)
+                    if (match != null) {
+                        formOnly.update { it.copy(isSaving = false, possibleDuplicate = match) }
+                        return@launch
+                    }
+                }
                 pendingRepo.atomic {
                     val typedTagNames = s.tagText.split(",", ";")
                         .map { it.trim().trimStart('#') }

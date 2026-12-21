@@ -25,7 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.FilledTonalIconButton
@@ -77,6 +81,7 @@ import doug.financetracker.ui.vmFactory
 fun TransactionsScreen(
     listState: LazyListState,
     onAdd: () -> Unit,
+    onVoice: () -> Unit,
     onEdit: (Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -142,13 +147,23 @@ fun TransactionsScreen(
                 exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
                     scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.68f)
             ) {
-                FloatingActionButton(
-                    onClick = onAdd,
+                Surface(
                     shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shadowElevation = 6.dp
                 ) {
-                    Icon(Icons.Default.Add, stringResource(R.string.desc_add_transaction))
+                    Box(
+                        modifier = Modifier.size(56.dp).combinedClickable(
+                            role = Role.Button,
+                            onClick = onAdd,
+                            onLongClickLabel = stringResource(R.string.voice_title),
+                            onLongClick = onVoice
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Add, stringResource(R.string.desc_add_transaction))
+                    }
                 }
             }
         }

@@ -2,6 +2,7 @@ package doug.financetracker.ui.navigation
 
 object Routes {
     const val TRANSACTIONS = "transactions"
+    const val VOICE = "voice_transaction"
     const val PENDING = "pending"
     const val SETTINGS = "settings"
     const val ADD_TRANSACTION = "add_transaction?editId={editId}&pendingId={pendingId}"

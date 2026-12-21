@@ -158,11 +158,17 @@ fun FinanceTrackerRoot(openPending: Boolean = false, consumed: () -> Unit = {}) 
                 composable(Routes.TRANSACTIONS) {
                     TransactionsScreen(
                         listState = homeList,
+                        onVoice = { navController.navigate(Routes.VOICE) { launchSingleTop = true } },
                         onAdd = {
                             navController.navigate(Routes.addTransaction()) { launchSingleTop = true }
                         },
                         onEdit = { id -> navController.navigate(Routes.addTransaction(id)) }
                     )
+                }
+                composable(Routes.VOICE) {
+                    AddTransactionScreen(editId = null, pendingId = null, voice = true) {
+                        navController.popBackStack(Routes.TRANSACTIONS, inclusive = false)
+                    }
                 }
                 composable(Routes.PENDING) {
                     PendingScreen(

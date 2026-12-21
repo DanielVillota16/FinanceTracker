@@ -254,4 +254,25 @@
     <string name="create_category">Crear categoría</string>
     <string name="category_failed">No se pudo guardar la categoría</string>
     <string name="category_help">Toca una categoría para cambiar su ícono en este dispositivo.</string>
+    <string name="voice_title">Registrar por voz</string>
+    <string name="voice_review">Revisar movimiento</string>
+    <string name="voice_check">Revisa el valor, la fecha y la cuenta antes de guardar.</string>
+    <string name="voice_retry">Reintentar</string>
+    <string name="voice_duplicate">Posible duplicado</string>
+    <string name="voice_duplicate_pending">Hay un pendiente con el mismo valor y fecha. Revísalo antes de guardar otro movimiento.</string>
+    <string name="voice_duplicate_saved">Ya hay un movimiento guardado con el mismo valor y fecha.</string>
+    <string name="voice_save_anyway">Guardar por separado</string>
+    <string name="voice_start">Activando micrófono…</string>
+    <string name="voice_listen">Te escucho…</string>
+    <string name="voice_finish">Transcribiendo…</string>
+    <string name="voice_permission">Permite el uso del micrófono para dictar o escribe abajo.</string>
+    <string name="voice_unavailable">Dictado sin conexión no disponible</string>
+    <string name="voice_language">Este servicio no tiene español disponible</string>
+    <string name="voice_failed">No te entendí. Intenta de nuevo o escribe abajo.</string>
+    <string name="voice_example">Gasté quince mil en un Uber en efectivo.</string>
+    <string name="voice_stop">Terminé de hablar</string>
+    <string name="voice_local">Dictar sin conexión</string>
+    <string name="voice_system_notice">El servicio de voz del teléfono puede enviar audio por internet. ¿Usarlo solo para este intento?</string>
+    <string name="voice_system">Usar dictado del sistema una vez</string>
+    <string name="voice_phrase">Describe un movimiento</string>
 </resources>

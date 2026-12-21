@@ -256,4 +256,25 @@
     <string name="create_category">Create category</string>
     <string name="category_failed">Could not save category</string>
     <string name="category_help">Tap a category to change its icon on this device.</string>
+    <string name="voice_title">Add by voice</string>
+    <string name="voice_review">Review transaction</string>
+    <string name="voice_check">Check the amount, date and account before saving.</string>
+    <string name="voice_retry">Try again</string>
+    <string name="voice_duplicate">Possible duplicate</string>
+    <string name="voice_duplicate_pending">Pending already has this amount on the same day. Check it before saving a separate transaction.</string>
+    <string name="voice_duplicate_saved">A transaction with this amount is already saved for this day.</string>
+    <string name="voice_save_anyway">Save separately</string>
+    <string name="voice_start">Starting microphone…</string>
+    <string name="voice_listen">Listening in Spanish…</string>
+    <string name="voice_finish">Transcribing…</string>
+    <string name="voice_permission">Allow microphone access to dictate, or type below.</string>
+    <string name="voice_unavailable">Offline dictation unavailable</string>
+    <string name="voice_language">Spanish is unavailable on this recognizer</string>
+    <string name="voice_failed">I missed that. Try again or type below.</string>
+    <string name="voice_example">Gasté quince mil en un Uber en efectivo.</string>
+    <string name="voice_stop">Done speaking</string>
+    <string name="voice_local">Dictate offline</string>
+    <string name="voice_system_notice">Your system speech provider may send audio online. Use it for this attempt only?</string>
+    <string name="voice_system">Use system dictation once</string>
+    <string name="voice_phrase">Describe one transaction in Spanish</string>
 </resources>
