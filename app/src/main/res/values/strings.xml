@@ -277,4 +277,11 @@
     <string name="voice_system_notice">Your system speech provider may send audio online. Use it for this attempt only?</string>
     <string name="voice_system">Use system dictation once</string>
     <string name="voice_phrase">Describe one transaction in Spanish</string>
+    <string name="voice_needs_pack">Download Spanish to dictate offline</string>
+    <string name="voice_download">Download Spanish (%1$s)</string>
+    <string name="voice_pack_requested">Waiting for Android to install Spanish…</string>
+    <string name="voice_pack_pending">Spanish download queued</string>
+    <string name="voice_pack_error">Android did not confirm the download. Check your connection and try again.</string>
+    <string name="voice_pack_ready">Spanish is ready offline</string>
+    <string name="voice_check_pack">Check and dictate offline</string>
 </resources>

@@ -41,7 +41,10 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class Stage { IDLE, STARTING, SPEAK, FINISHING, PERMISSION, UNAVAILABLE, FAILED, LANGUAGE }
+private enum class Stage {
+    IDLE, STARTING, SPEAK, FINISHING, PERMISSION, UNAVAILABLE, FAILED, LANGUAGE,
+    DOWNLOAD, REQUESTED, PENDING, DOWNLOAD_ERROR, READY
+}
 
 /** One recognizer per attempt. Audio stays with Android's recognizer; never write it to disk. */
 private class Dictation(private val context: Context, val accept: (String) -> Unit) {
@@ -51,6 +54,8 @@ private class Dictation(private val context: Context, val accept: (String) -> Un
     var partial by mutableStateOf("")
     var level by mutableFloatStateOf(0f)
     var attempt by mutableIntStateOf(0)
+    var downloadTag by mutableStateOf("")
+        private set
     private var engine: SpeechRecognizer? = null
     private val handler = Handler(Looper.getMainLooper())
     val active get() = stage == Stage.STARTING || stage == Stage.SPEAK || stage == Stage.FINISHING
@@ -72,6 +77,7 @@ private class Dictation(private val context: Context, val accept: (String) -> Un
 
     fun start(useSystem: Boolean) {
         if (active) return
+        close()
         partial = ""
         attempt++
         stage = Stage.STARTING
@@ -139,29 +145,80 @@ private class Dictation(private val context: Context, val accept: (String) -> Un
         }
     }
 
-    // Some phones have an offline Spanish model for another region only.
-    // A missing or slow support query must not block the Colombian default.
+    // Ask for a model only on an explicit tap. Download completion must
+    // never start the microphone, even when Android shows a consent dialog.
+    fun download() {
+        if (Build.VERSION.SDK_INT < 33 || stage != Stage.DOWNLOAD || downloadTag.isBlank()) return
+        try {
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            engine = recognizer
+            stage = Stage.REQUESTED
+            val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, downloadTag)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            }
+            recognizer.triggerModelDownload(request)
+            // Some Android services never invoke ModelDownloadListener.
+            // Recheck the installed list instead of assuming success.
+            fun check(remaining: Int) {
+                if (engine !== recognizer) return
+                if (remaining == 0) return close(Stage.DOWNLOAD_ERROR)
+                handler.postDelayed({ check(remaining - 1) }, 4000L)
+                try {
+                    recognizer.checkRecognitionSupport(request, context.mainExecutor, object : RecognitionSupportCallback {
+                        override fun onSupportResult(support: RecognitionSupport) {
+                            if (engine !== recognizer) return
+                            when (support.spanish()) {
+                                is OfflineSpanish.Ready -> close(Stage.READY)
+                                OfflineSpanish.Pending -> stage = Stage.PENDING
+                                else -> Unit
+                            }
+                        }
+                        override fun onError(error: Int) = Unit
+                    })
+                } catch (_: RuntimeException) {
+                    close(Stage.DOWNLOAD_ERROR)
+                }
+            }
+            handler.postDelayed({ check(15) }, 2000L)
+        } catch (_: RuntimeException) {
+            close(Stage.DOWNLOAD_ERROR)
+        }
+    }
+
+    @androidx.annotation.RequiresApi(33)
+    private fun RecognitionSupport.spanish() = OfflineSpanish.resolve(
+        installedOnDeviceLanguages, pendingOnDeviceLanguages, supportedOnDeviceLanguages
+    )
+
     @androidx.annotation.RequiresApi(33)
     private fun startWithInstalledSpanish(recognizer: SpeechRecognizer, request: Intent) {
-        var started = false
-        fun listen(languages: List<String> = emptyList()) {
-            if (engine !== recognizer || started) return
-            started = true
+        var resolved = false
+        fun resolve(model: OfflineSpanish?) {
+            if (engine !== recognizer || resolved) return
+            resolved = true
             handler.removeCallbacksAndMessages(null)
-            val spanish = languages.map { it.replace('_', '-') }
-                .filter { it.substringBefore('-').equals("es", ignoreCase = true) }
-            val preferred = spanish.firstOrNull { it.equals("es-CO", ignoreCase = true) }
-                ?: spanish.firstOrNull() ?: "es-CO"
+            when (model) {
+                is OfflineSpanish.Download -> {
+                    downloadTag = model.tag
+                    return close(Stage.DOWNLOAD)
+                }
+                OfflineSpanish.Pending -> return close(Stage.PENDING)
+                OfflineSpanish.Missing -> return close(Stage.LANGUAGE)
+                is OfflineSpanish.Ready -> request.putExtra(RecognizerIntent.EXTRA_LANGUAGE, model.tag)
+                null -> Unit // Older services may not implement support queries.
+            }
             try {
-                recognizer.startListening(request.putExtra(RecognizerIntent.EXTRA_LANGUAGE, preferred))
+                recognizer.startListening(request)
             } catch (_: RuntimeException) {
                 close(Stage.UNAVAILABLE)
             }
         }
-        handler.postDelayed({ listen() }, 700L)
+        handler.postDelayed({ resolve(null) }, 3000L)
         recognizer.checkRecognitionSupport(request, context.mainExecutor, object : RecognitionSupportCallback {
-            override fun onSupportResult(support: RecognitionSupport) = listen(support.installedOnDeviceLanguages)
-            override fun onError(error: Int) = listen()
+            override fun onSupportResult(support: RecognitionSupport) = resolve(support.spanish())
+            override fun onError(error: Int) = resolve(null)
         })
     }
 }
@@ -211,6 +268,11 @@ internal fun VoiceCapture(onResult: (String) -> Unit, onCancel: () -> Unit) {
         Stage.PERMISSION -> R.string.voice_permission
         Stage.UNAVAILABLE -> R.string.voice_unavailable
         Stage.LANGUAGE -> R.string.voice_language
+        Stage.DOWNLOAD -> R.string.voice_needs_pack
+        Stage.REQUESTED -> R.string.voice_pack_requested
+        Stage.PENDING -> R.string.voice_pack_pending
+        Stage.DOWNLOAD_ERROR -> R.string.voice_pack_error
+        Stage.READY -> R.string.voice_pack_ready
         Stage.FAILED -> R.string.voice_failed
     }
     Column(
@@ -241,8 +303,16 @@ internal fun VoiceCapture(onResult: (String) -> Unit, onCancel: () -> Unit) {
                 Button(onClick = speech::finish) { Text(stringResource(R.string.voice_stop)) }
             }
         } else {
-            if (speech.local) {
-                Button(onClick = { begin(false) }) { Text(stringResource(R.string.voice_local)) }
+            if (speech.stage == Stage.DOWNLOAD) {
+                Button(onClick = speech::download) {
+                    Text(stringResource(R.string.voice_download, speech.downloadTag))
+                }
+            } else if (speech.local) {
+                val retry = speech.stage == Stage.REQUESTED || speech.stage == Stage.PENDING ||
+                    speech.stage == Stage.DOWNLOAD_ERROR
+                Button(onClick = { begin(false) }) {
+                    Text(stringResource(if (retry) R.string.voice_check_pack else R.string.voice_local))
+                }
             }
             if (speech.system) {
                 Text(stringResource(R.string.voice_system_notice), style = MaterialTheme.typography.bodyMedium)

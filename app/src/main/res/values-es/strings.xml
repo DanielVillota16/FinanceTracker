@@ -275,4 +275,11 @@
     <string name="voice_system_notice">El servicio de voz del teléfono puede enviar audio por internet. ¿Usarlo solo para este intento?</string>
     <string name="voice_system">Usar dictado del sistema una vez</string>
     <string name="voice_phrase">Describe un movimiento</string>
+    <string name="voice_needs_pack">Descarga español para dictar sin conexión</string>
+    <string name="voice_download">Descargar español (%1$s)</string>
+    <string name="voice_pack_requested">Esperando que Android instale español…</string>
+    <string name="voice_pack_pending">Descarga de español en espera</string>
+    <string name="voice_pack_error">Android no confirmó la descarga. Revisa tu conexión e intenta de nuevo.</string>
+    <string name="voice_pack_ready">Español listo sin conexión</string>
+    <string name="voice_check_pack">Verificar y dictar sin conexión</string>
 </resources>

@@ -95,6 +95,12 @@ Pause or tap **Done speaking**. Review the amount, date, account and suggested
 category before saving. Use **Try again** to discard the draft and repeat.
 
 Android handles speech recognition. The app requests on-device recognition first.
+On Android 13 and later, if Android offers a Spanish model but none is
+installed, tap **Download Spanish** and approve any Android prompt. Once ready,
+tap **Dictate offline** to start a new recording. If the device reports a queued
+download, retry after Android finishes. The app prefers Colombian Spanish and
+can use an installed Spanish model from another region.
+
 When offline recognition is unavailable, type the phrase or opt into system
 dictation for a single attempt. The system provider may process audio online.
 The app keeps the transcript in memory and does not attach it to the saved transaction.
