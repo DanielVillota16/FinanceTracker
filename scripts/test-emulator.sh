@@ -14,6 +14,17 @@ run_test() {
 }
 ./gradlew -PfinanceDeviceTest=true :app:assembleDebug :app:assembleDebugAndroidTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+# The emulator may auto-select the test APK's synthetic recognizer when
+# there is no provider installed. Remove the fixture on exit in that case.
+fixture="$package.test/doug.financetracker.FixtureSpeechService"
+original=$(adb shell settings get secure voice_recognition_service | tr -d '\r')
+if [[ -z "$original" || "$original" == null || "$original" == "$fixture" ]]; then
+    restore_recognizer() {
+        adb uninstall "$package.test"
+        adb shell settings delete secure voice_recognition_service
+    }
+    trap restore_recognizer EXIT
+fi
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell pm clear "$package"
 run_test -e class "$suite#categoryChoice"
@@ -47,4 +58,16 @@ done
 run_test -e liveSms true -e since "$since" -e class "$suite#deliveredSmsIsNotReimported"
 if [[ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]]; then
     run_test -e class "$suite#spanishReviewAfterRecreation"
+fi
+
+# No microphone audio is used. Only run with the deterministic test provider
+# on an emulator without a built-in recognizer.
+if [[ -z "$original" || "$original" == null || "$original" == "$fixture" ]]; then
+    adb shell settings put secure voice_recognition_service "$fixture"
+    adb shell pm clear "$package"
+    run_test -e class "$suite#voiceWithoutService"
+    adb shell pm clear "$package"
+    adb shell pm grant "$package" android.permission.RECORD_AUDIO
+    adb shell pm grant "$package.test" android.permission.RECORD_AUDIO
+    run_test -e class "$suite#voiceEntry"
 fi

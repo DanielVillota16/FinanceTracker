@@ -308,6 +308,65 @@ class ReviewFlowTest {
         addButton().assertIsDisplayed().performClick()
     }
 
+    @Test fun voiceEntry() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val c = app.container
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        val tag = runBlocking { c.tagRepository.getOrCreate("Transporte") }
+        fun count() = runBlocking { db.transactionDao().count() }
+        fun dictate() {
+            addButton().performTouchInput { longClick() }
+            ui.onNodeWithText(app.getString(R.string.voice_system)).performScrollTo().performClick()
+            ui.waitUntil(8000) {
+                ui.onAllNodesWithText(app.getString(R.string.voice_review))
+                    .fetchSemanticsNodes().isNotEmpty() && ui.onAllNodesWithText("15,000").fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.onNodeWithText("Transporte").assertIsSelected()
+        }
+        fun save() = ui.onNode(hasText(app.getString(R.string.action_add_transaction)) and hasClickAction())
+            .performScrollTo().performClick()
+        dictate()
+        assertEquals(0, count())
+        save()
+        ui.waitUntil(5000) { count() == 1 }
+        val saved = runBlocking { c.transactionRepository.observeDetails().first().single() }
+        assertEquals(15000L, saved.transaction.amount)
+        assertEquals("Uber", saved.transaction.counterparty)
+        assertEquals("CASH", saved.sourceAccount?.accountType)
+        assertEquals(listOf(tag), saved.transaction.tagIds)
+        assertEquals("", saved.transaction.description)
+        dictate()
+        save()
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText(app.getString(R.string.voice_duplicate_saved)).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText(app.getString(R.string.action_cancel)).performClick()
+        assertEquals(1, count())
+    }
+
+    @Test fun voiceWithoutService() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        runBlocking {
+            app.container.ingestSourceMessage("NOTIFICATION", "com.nequi.MobileApp",
+                "Pagaste \$9.300 en TEST", System.currentTimeMillis())
+        }
+        addButton().performTouchInput { longClick() }
+        ui.onNode(hasSetTextAction()).performTextInput("Pagué 9300 en TEST con Nequi")
+        ui.onNodeWithText(app.getString(R.string.voice_review)).performScrollTo().performClick()
+        ui.onNode(hasText(app.getString(R.string.action_add_transaction)) and hasClickAction())
+            .performScrollTo().performClick()
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText(app.getString(R.string.voice_duplicate_pending)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(0, runBlocking { db.transactionDao().count() })
+        ui.onNodeWithText(app.getString(R.string.voice_save_anyway)).performClick()
+        ui.waitUntil(5000) { runBlocking { db.transactionDao().count() == 1 } }
+        assertEquals(1, runBlocking { db.pendingReviewDao().pendingCount() })
+    }
+
     @Test fun navigateToAdd() {
         openTab(R.string.nav_tab_pending)
         addButton().assertDoesNotExist()

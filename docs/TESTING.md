@@ -64,3 +64,14 @@ This test always uses 127.0.0.1, creates a synthetic user, uploads a tagged
 purchase, simulates conflicting edits across two databases, and restores to
 a third empty database. Without the key it skips. Use `supabase/tests/sync.sql`
 with an authenticated disposable identity to verify rollback on invalid links.
+
+## Voice entry
+
+Run SpanishVoiceParserTest for amount, date, category and account suggestions.
+On a disposable AOSP emulator with no speech provider, scripts/test-emulator.sh
+exercises long press, typed fallback, duplicate checks and explicit confirmation.
+FixtureSpeechService lives in the instrumentation APK and delivers synthetic
+partial and final results through Android's recognition service. These tests
+do not measure transcription accuracy. To check actual dictation, grant microphone
+access on a device with a Spanish model, dictate a short expense, check the
+editable review and cancel. Verify that a short tap still opens manual entry.
