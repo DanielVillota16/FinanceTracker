@@ -13,7 +13,8 @@ data class SpokenTransaction(
     val destination: Long?,
     val counterparty: String,
     val category: Long?,
-    val daysAgo: Int
+    val daysAgo: Int,
+    val description: String = ""
 )
 
 object SpanishVoiceParser {
@@ -39,7 +40,10 @@ object SpanishVoiceParser {
     private val millions = setOf("millon", "millones")
     private val one = setOf("un", "una", "uno")
     private val units = thousands + millions + "pesos"
-    private val token = Regex("""[a-z]+[0-9]+[a-z0-9]*|\d+(?:[.,]\d+)*|[a-z]+""")
+    // Speech services can use spaces (including thin or non-breaking spaces)
+    // between thousands. Validate the whole run before removing separators.
+    private val wholePesos = Regex("""[0-9]+|[0-9]{1,3}(?: [0-9]{3})+|[0-9]{1,3}(?:[.,][0-9]{3})+""")
+    private val token = Regex("""[a-z]+[0-9]+[a-z0-9]*|\d+(?:[., ]\d+)*|[a-z]+""")
 
     private fun amount(text: String): Long? {
         val words = token.findAll(text).map { it.value }.toList()
@@ -79,7 +83,7 @@ object SpanishVoiceParser {
                         if (word in one && (group > 0 || total > 0) &&
                             words.getOrNull(i - 1) != "y") break
                         val n = small[word]?.toLong() ?: when {
-                            word.matches(Regex("""\d{1,3}(?:[.,]\d{3})+|\d+""")) ->
+                            wholePesos.matches(word) ->
                                 word.filter(Char::isDigit).toLongOrNull() ?: return null
                             next in millions && word.matches(Regex("""\d{1,3}[.,]\d{1,2}""")) -> {
                                 if (group != 0L || total != 0L) return null
@@ -107,8 +111,9 @@ object SpanishVoiceParser {
         return amounts.singleOrNull()?.takeIf { it > 0 }
     }
 
+    private const val food = "almuerzo|almorzar|cena|desayuno|cafe|restaurante|comida|pizza|arepas?"
     private val categories = listOf(
-        "comida|alimentacion|restaurantes|food|comidas" to "almuerzo|almorzar|cena|desayuno|cafe|restaurante|comida|pizza",
+        "comida|alimentacion|restaurantes|food|comidas" to food,
         "transporte|transport|movilidad" to "uber|didi|taxi|bus|transporte|gasolina|cabify",
         "mercado|supermercado|groceries" to "mercado|supermercado",
         "salario|sueldo|nomina|salary" to "sueldo|salario|nomina",
@@ -118,7 +123,7 @@ object SpanishVoiceParser {
     private fun String.has(pattern: String) = Regex("\\b(?:" + pattern + ")\\b").containsMatchIn(this)
 
     fun parse(raw: String, accounts: List<Account>, tags: List<Tag>): SpokenTransaction {
-        val phrase = raw.trim().take(500).replace(Regex("""\s+"""), " ")
+        val phrase = raw.trim().take(500).replace(Regex("""[\s\p{Zs}]+"""), " ")
         val text = normalize(phrase)
         val owned = accounts.filter { it.isOwnedByUser }
         fun resolve(fragment: String): Account? {
@@ -158,6 +163,8 @@ object SpanishVoiceParser {
             }.lastOrNull()
         val party = if (type == TransactionType.TRANSFER || parties == null || text.length != phrase.length) ""
             else phrase.substring(parties).replace(Regex("""(?i)^(un|una)\s+"""), "").trim()
+        // An item such as “una arepa” describes the purchase, not the merchant.
+        val isFoodItem = parties != null && text.substring(parties).matches(Regex("(?:un|una) (?:" + food + ")"))
         return SpokenTransaction(
             amount = amount(text),
             type = type,
@@ -171,7 +178,8 @@ object SpanishVoiceParser {
                 TransactionType.INCOME -> account?.id
                 else -> null
             },
-            counterparty = party,
+            counterparty = if (isFoodItem) "" else party,
+            description = if (isFoodItem) party else "",
             category = category?.id,
             daysAgo = when {
                 text.has("anteayer|antier") -> 2

@@ -234,6 +234,7 @@ class AddTransactionViewModel(
             destinationAccountId = draft.destination,
             suppressAccountDefault = true,
             counterparty = draft.counterparty,
+            description = draft.description,
             selectedTagIds = setOfNotNull(draft.category),
             dateMillis = startOfLocalDayUtc(now) - draft.daysAgo * 86_400_000L,
             hour = hourOf(now),

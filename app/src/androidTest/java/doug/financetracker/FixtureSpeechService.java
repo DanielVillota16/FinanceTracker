@@ -12,7 +12,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 /** Only in the test APK. Drives the real Android speech callbacks without recording audio. */
-public final class FixtureSpeechService extends RecognitionService {
+public class FixtureSpeechService extends RecognitionService {
+    protected String partial() { return "Gasté quince mil"; }
+    protected String transcript() { return "Gasté quince mil en un Uber en efectivo"; }
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private static Bundle text(String value) {
         Bundle result = new Bundle();
@@ -30,7 +33,7 @@ public final class FixtureSpeechService extends RecognitionService {
             callback.readyForSpeech(new Bundle());
             callback.beginningOfSpeech();
             callback.rmsChanged(8f);
-            callback.partialResults(text("Gasté quince mil"));
+            callback.partialResults(text(partial()));
             handler.postDelayed(() -> onStopListening(callback), 1500);
         } catch (RemoteException ignored) { }
     }
@@ -39,7 +42,7 @@ public final class FixtureSpeechService extends RecognitionService {
         handler.removeCallbacksAndMessages(null);
         try {
             callback.endOfSpeech();
-            callback.results(text("Gasté quince mil en un Uber en efectivo"));
+            callback.results(text(transcript()));
         } catch (RemoteException ignored) { }
     }
 

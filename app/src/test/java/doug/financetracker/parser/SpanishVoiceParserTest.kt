@@ -12,6 +12,35 @@ class SpanishVoiceParserTest {
     private val tags = listOf(Tag(11, "Comida"), Tag(12, "Transporte"), Tag(13, "Salario"))
     private fun parse(text: String) = SpanishVoiceParser.parse(text, accounts, tags)
 
+    @Test fun arepaWithSpaceGroupedAmount() {
+        val draft = parse("me gasté 15 000 en una arepa")
+        assertEquals(15_000L, draft.amount)
+        assertEquals(TransactionType.EXPENSE, draft.type)
+        assertNull(draft.source)
+        assertEquals(11L, draft.category)
+        assertEquals("arepa", draft.description)
+        assertEquals("", draft.counterparty)
+    }
+
+    @Test fun equivalentTranscriptions() {
+        for (value in listOf("15 000", "15\u00a0000", "15\u202f000", "15\u2009000", "15  000",
+            "15.000", "15,000", "15000", "15 mil", "quince mil")) {
+            assertEquals(value, 15_000L, parse("Me gasté " + value + " en una arepa.").amount)
+        }
+    }
+
+    @Test fun multipleThousandsGroups() {
+        assertEquals(1_250_500L, parse("Recibí $1 250 500 en Nequi").amount)
+        assertEquals(45_900L, parse("Pagué 45 900 en D1 con Nequi").amount)
+    }
+
+    @Test fun incompleteAndSeparateAmountsStayBlank() {
+        for (value in listOf("15 00", "15 000 y 10 000", "1 25 000", "100 50", "15 000 10",
+            "15 000,50", "1 000 000 000 000")) {
+            assertNull(value, parse("Pagué " + value).amount)
+        }
+    }
+
     @Test fun lunchYesterday() {
         val item = parse("Me gasté treinta y cinco mil pesos en un almuerzo en Crepes ayer, pagué con Nequi.")
         assertEquals(35_000L, item.amount)

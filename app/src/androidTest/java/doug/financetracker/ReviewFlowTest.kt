@@ -308,6 +308,22 @@ class ReviewFlowTest {
         addButton().assertIsDisplayed().performClick()
     }
 
+    @Test fun voiceArepa() {
+        assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
+        val app = ui.activity.application as FinanceTrackerApp
+        val db = doug.financetracker.data.local.database.FinanceDatabase.get(app)
+        runBlocking { app.container.tagRepository.getOrCreate("Comida") }
+        addButton().performTouchInput { longClick() }
+        ui.onNodeWithText(app.getString(R.string.voice_system)).performScrollTo().performClick()
+        ui.waitUntil(8000) {
+            ui.onAllNodesWithText("me gasté 15 000 en una arepa").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onAllNodes(hasSetTextAction())[0].assertTextContains("15,000")
+        ui.onNodeWithText("arepa").assertExists()
+        ui.onNodeWithText("Comida").assertIsSelected()
+        assertEquals(0, runBlocking { db.transactionDao().count() })
+    }
+
     @Test fun voiceEntry() {
         assumeTrue(BuildConfig.APPLICATION_ID.endsWith(".uitest"))
         val app = ui.activity.application as FinanceTrackerApp

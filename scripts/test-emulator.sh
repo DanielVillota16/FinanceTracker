@@ -8,6 +8,7 @@ package=doug.financetracker.uitest
 suite=doug.financetracker.ReviewFlowTest
 run_test() {
     local result
+    printf 'Running %s\n' "$*"
     result=$(adb shell am instrument -w "$@" "$package.test/androidx.test.runner.AndroidJUnitRunner")
     printf '%s\n' "$result"
     grep -Eq '^OK \([1-9][0-9]* tests?\)' <<<"$result"
@@ -70,4 +71,8 @@ if [[ -z "$original" || "$original" == null || "$original" == "$fixture" ]]; the
     adb shell pm grant "$package" android.permission.RECORD_AUDIO
     adb shell pm grant "$package.test" android.permission.RECORD_AUDIO
     run_test -e class "$suite#voiceEntry"
+    adb shell settings put secure voice_recognition_service "$package.test/doug.financetracker.ArepaSpeechService"
+    adb shell pm clear "$package"
+    adb shell pm grant "$package" android.permission.RECORD_AUDIO
+    run_test -e class "$suite#voiceArepa"
 fi
