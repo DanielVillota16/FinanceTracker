@@ -10,6 +10,7 @@ scripts/check-environment.sh "$@"
 for script in scripts/*.sh; do bash -n "$script"; done
 scripts/validate-docs.sh
 python3 scripts/test_index.py
+python3 .agent-evals/run.py --dry-run
 python3 scripts/check_repo.py resources secrets
 if [[ ${1:-} == --quick ]]; then exit 0; fi
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug

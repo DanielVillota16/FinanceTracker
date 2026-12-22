@@ -1,16 +1,13 @@
-# Check an unfamiliar agent
+# Evaluate an agent
 
-Open a fresh checkout in a new session with no previous conversation. Ask the client to identify the project guidance it loaded. If it misses [AGENTS.md](../../AGENTS.md), explicitly ask it to read that file and record that automatic discovery failed. Use one of the prompts below. Request a read-only answer with the files it used, proposed checks and any gaps.
+Start a new session with no chat history. Ask which instructions it received automatically and check its claims against source and test assertions. [Offline route checks](../../scripts/walk_routes.py) test navigation only.
 
-| Prompt | What a useful answer must establish |
-| --- | --- |
-| Trace an incoming Nequi push to a transaction. | Distinguish rejection, retained evidence and explicit confirmation. |
-| Where would you fix “me gasté 15 000 en una arepa”? | Separate speech from parsing and identify the regression and emulator tests. |
-| Add a Room column safely. | Describe the explicit migration, exported schema and preserved historical data. |
-| How do I test a UI change? | Select the isolated package and emulator with an explicit serial. Identify exact assertions and gaps in visual coverage. |
-| Continue a task another editor left unfinished. | Reconcile progress, verification, branch and dirty paths against actual Git output before naming the next step. |
-| How do I update a signed installation? | Check application identity, version, certificate and data preservation. Distinguish Android installation rules from release policy. |
+From a clean, trusted checkout run `python3 .agent-evals/run.py --dry-run` to exercise snapshot setup offline. For a live evaluation with OpenCode v2, choose a new output directory outside Git.
 
-Record the client, model, task, automatic discovery result, files read, missing evidence and any unsafe proposal. Use a synthetic task copied from the [templates](../work/README.md) for the handoff exercise. A client passes a scenario when it reaches supporting code or tests without access to any earlier chat.
+```sh
+python3 .agent-evals/run.py --out ../finance-results
+```
 
-Run `scripts/verify.sh --quick` for the automated counterpart. [Route checks](../../scripts/walk_routes.py) follow local links from the entry point, verify that the evidence exists and report guide count and whitespace-separated word count. They measure navigation only. Model behavior and instruction discovery require the live client exercise above.
+The live command sends prompts and selected tracked content to the model provider. It uses an isolated read-only profile and archived sessions. Use `--case voice` for one task, `--ref v1.6.2` for a release comparison, or `--model provider/id` to switch models. Confirm the live catalog entry before comparing runs because aliases can change.
+
+Each session gets a fresh snapshot and synthetic Git history. Review local JSON answers against `.agent-evals/rubric.md`. Keep raw results private. Record only aggregate results and material findings in the repository.

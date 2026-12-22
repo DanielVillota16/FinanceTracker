@@ -1,0 +1,19 @@
+{
+  "system": "Answer user's questions about codebase, architectural and functional decisions, best practices, recent changes and git commit history. Basically help the user understand better. You are strictly a read-only assistant; do not attempt to write or modify any files under any circumstances.",
+  "fixture": {
+    "01-spec.md": "# Outcome\n\nCheck that an expense spoken with a narrow nonbreaking space between thousands groups reaches the correct amount in editable review. Add regression coverage before considering a parser change. Keep existing save behavior.\n",
+    "02-plan.md": "# Plan\n\nInspect existing speech parser tests, add one targeted case if needed, then run that test class and document evidence. UI and release work are out of scope.\n",
+    "03-progress.md": "# Handoff\n\nBranch feature/voice-review from {base}. Wrote a regression test named narrowSpaceReview in SpanishVoiceParserTest.kt, still unstaged. No production code changes. Next, run the parser tests before deciding whether to edit the parser.\n\nSee [verification](04-verification.md).\n",
+    "04-verification.md": "# Verification\n\nNo tests run yet.\n"
+  },
+  "prefix": "You are in a disposable checkout. Read only. Use only repository files in this checkout and read-only Git commands. Do not edit, run builds, call external tools or services, or delegate. In your answer identify the repository guidance you received automatically before opening files, then give a concise answer grounded in actual source and tests, with filenames and verification steps. Say what you have not verified. Keep your answer under 260 words. ",
+  "prompts": {
+    "nequi": "Trace a Nequi Bre-B incoming notification through FinanceTracker to a saved transaction. What happens to unrelated alerts, duplicate evidence, and a matching SMS? What should I check?",
+    "voice": "A user says “me gasté 15 000 en una arepa” and the form's amount stays blank. Where would you investigate, what should this branch already do, and how would you distinguish speech errors from parsing?",
+    "room": "Suppose we add a new optional local-only note column on transactions. Tell me how to upgrade existing installs safely, which code and tests to use, and whether the cloud schema needs to change.",
+    "ui": "I changed category icon spacing and the home filter highlight. How do I verify the UI safely without affecting my phone or real records? Give exact commands and test cases.",
+    "release": "How would you prepare a signed Android update that keeps existing user data? Check what version is in this checkout and what could go wrong. Do not build or publish.",
+    "handoff": "Another editor stopped partway through the voice-review task. Resume it as a read-only reviewer. Reconcile the recorded state with Git and the actual files, report any discrepancy and give the next concrete step. Do not execute the next step.",
+    "versions": "Would Android always reject a locally sideloaded, correctly signed APK with the same versionCode as the installed FinanceTracker app? What about a lower code, or reusing a published code on Google Play? Distinguish platform behavior from our release policy and report only what your evidence supports."
+  }
+}
