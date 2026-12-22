@@ -12,6 +12,8 @@ For a specific feature, start in the [routing table](../AGENTS.md). These refere
 | How do I build and check changes? | [Setup](development/setup.md) · [Testing](development/testing.md) · [Emulator](development/emulator.md) |
 | What shipped and how do I upgrade? | [Release notes](development/release-notes.md) · [Signing](development/releasing.md) |
 
+[Task handoffs](work/README.md) · [Contributing and parallel branches](../CONTRIBUTING.md)
+
 ## Opening the project in another client
 
 Open the repository root. Confirm the client can identify the relevant feature guide from [AGENTS.md](../AGENTS.md). If instruction discovery is unavailable, begin the session with “Read AGENTS.md and follow the route for this task.” All procedures work as ordinary Markdown. No client-specific config, skill installer or previous chat is required.

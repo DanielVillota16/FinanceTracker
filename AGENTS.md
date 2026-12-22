@@ -28,6 +28,11 @@ The [project map](docs/INDEX.md) lists deeper references. Archived plans are his
 - Use existing repositories and manual DI. Keep UI text in English and Spanish resources. Keep the UTC-midnight form date contract.
 - Update affected guides in the same change. Confirm behavior in code and tests when a document disagrees.
 
+## Workflow
+
+[Feature](.agents/workflows/feature.md) · [Bug fix](.agents/workflows/bugfix.md) · [Migration](.agents/workflows/database-migration.md) · [Review](.agents/workflows/code-review.md) · [Release](.agents/workflows/release.md)
+For ongoing tasks, read the [handoff](docs/work/README.md) and compare it with Git. For concurrent writers use [separate worktrees](CONTRIBUTING.md).
+
 ## Procedures
 
 Open the relevant Markdown directly even if the client has no skill support.
