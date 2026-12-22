@@ -43,6 +43,8 @@ Use [Android design](.agents/skills/mobile-android-design/SKILL.md), [Supabase](
 
 ## Verify
 
+Use `scripts/find-symbol.sh NAME` or `scripts/find-tests.sh QUERY` to locate declarations. If shell access is limited, search the linked indexes. Confirm the path in source before citing it.
+
 [Set up](docs/development/setup.md) then run focused [tests](docs/development/testing.md).
 Run [scripts/verify.sh](scripts/verify.sh) for app changes, or `scripts/verify.sh --quick` for docs only.
 Use the [isolated emulator](docs/development/emulator.md) for Android behavior.

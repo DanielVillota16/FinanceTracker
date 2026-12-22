@@ -16,6 +16,17 @@ The credential check covers tracked and new non-ignored files in the checkout. I
 
 [GitHub Actions](../../.github/workflows/ci.yml) uses a clean checkout, read-only repository permissions and a disposable API 34 AOSP emulator. No release secrets or production services are required.
 
+## Source lookups
+
+```sh
+scripts/find-symbol.sh SpanishVoiceParser
+scripts/find-tests.sh Nequi
+scripts/check-coverage-map.sh
+scripts/validate-docs.sh
+```
+
+These offline lookups use the repository’s declaration conventions. They index unindented types and functions under `app/src/*/java` and JUnit methods by filename and method name. Search the source for nested or unusual declarations. `scripts/validate-docs.sh` also checks generated indexes for drift.
+
 ## Focused commands
 
 ```bash

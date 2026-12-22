@@ -64,11 +64,56 @@ def database():
     return "\n".join(lines) + "\n"
 
 
+def lookup(groups, query, tests=False):
+    hits = []
+    for path, entries in groups.items():
+        for name, line in entries:
+            label = f"{path.stem}.{name}" if tests else name
+            if query.casefold() in label.casefold():
+                hits.append((label, f"{path}:{line}: {label}"))
+    if not hits:
+        sys.exit(f"No indexed matches for {query!r}. Check source before inferring absence.")
+    exact = [row for name, row in hits if name == query]
+    print("\n".join(exact or [row for _, row in hits]))
+
+
+def coverage(tests):
+    found = {f"{path.stem}.{name}" for path, entries in tests.items() for name, _ in entries}
+    count = 0
+    for row in (ROOT / "docs/development/coverage.md").read_text().splitlines():
+        if not row.startswith("| "):
+            continue
+        cells = row.strip("|").split("|")
+        if len(cells) != 3:
+            sys.exit(f"Malformed coverage row: {row}")
+        ref = cells[1].strip()
+        if ref in ("Evidence", "---", "Manual", "Gap"):
+            continue
+        if not re.fullmatch(r"`[^`]+`", ref) or ref[1:-1] not in found:
+            sys.exit(f"Unknown test in coverage map: {ref}")
+        count += 1
+    if not count:
+        sys.exit("Empty test coverage map")
+    print(f"OK {count} coverage references")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="regenerate indexes instead of checking")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--symbol", help="find a top-level symbol by name")
+    mode.add_argument("--tests", help="find JUnit tests by suite or method")
+    mode.add_argument("--coverage", action="store_true", help="validate coverage references")
+    mode.add_argument("--write", action="store_true", help="regenerate indexes instead of checking")
     args = parser.parse_args()
     symbols, tests = scan()
+    if args.symbol:
+        return lookup(symbols, args.symbol)
+    if args.tests:
+        return lookup(tests, args.tests, tests=True)
+    if args.coverage:
+        return coverage(tests)
+    if not args.write:
+        coverage(tests)
     pages = {"symbols": listing("Top-level symbols", symbols),
              "tests": listing("JUnit test methods", tests), "database": database()}
     for name, text in pages.items():
