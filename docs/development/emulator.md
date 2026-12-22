@@ -11,6 +11,12 @@ font sizes and in Spanish. Do not distribute the .uitest APK.
 
 Read the [suite launcher](../../scripts/test-emulator.sh) and [instrumentation cases](../../app/src/androidTest/java/doug/financetracker/ReviewFlowTest.kt) before changing coverage. The voice cases require an emulator without a preconfigured recognizer. Check the actual list of executed cases in the log.
 
+## What the UI checks establish
+
+In [ReviewFlowTest](../../app/src/androidTest/java/doug/financetracker/ReviewFlowTest.kt), `categoryChoice` selects an icon and checks persistence after recreation. `chartOptions` toggles filters and checks whether the type controls appear. Its selected-state assertions target Search. To verify icon spacing and the filter highlight, inspect the rendered dialog and both filter states on the emulator. Check large fonts and both languages. These tests do not measure gaps or colors.
+
+Run either the full `scripts/verify.sh --emulator` or just the Android suite via `scripts/test-emulator.sh` with the serial set. The former calls the latter.
+
 ## Voice entry
 
 Run SpanishVoiceParserTest for amount, date, category and account suggestions.

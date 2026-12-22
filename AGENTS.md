@@ -44,4 +44,7 @@ Use [Android design](.agents/skills/mobile-android-design/SKILL.md), [Supabase](
 [Set up](docs/development/setup.md) then run focused [tests](docs/development/testing.md).
 Run [scripts/verify.sh](scripts/verify.sh) for app changes, or `scripts/verify.sh --quick` for docs only.
 Use the [isolated emulator](docs/development/emulator.md) for Android behavior.
-Report commands, results, skipped checks and remaining device-only risks.
+
+- Read the actual assertions before describing test coverage. Name the case and distinguish what it checks from what still needs visual or device verification.
+- Separate code inspection, commands actually run, and proposed checks. Report skipped checks and risks. Avoid running the same suite twice.
+- Verify platform claims with official documentation when permitted. Distinguish project policy from Android behavior and store requirements. If evidence is unavailable, flag the uncertainty.
