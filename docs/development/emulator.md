@@ -13,7 +13,7 @@ Read the [suite launcher](../../scripts/test-emulator.sh) and [instrumentation c
 
 ## What the UI checks establish
 
-In [ReviewFlowTest](../../app/src/androidTest/java/doug/financetracker/ReviewFlowTest.kt), `categoryChoice` selects an icon and checks persistence after recreation. `chartOptions` toggles filters and checks whether the type controls appear. Its selected-state assertions target Search. To verify icon spacing and the filter highlight, inspect the rendered dialog and both filter states on the emulator. Check large fonts and both languages. These tests do not measure gaps or colors.
+Check [coverage and gaps](coverage.md) for UI assertions. Inspect the rendered dialog and both filter states manually on the emulator.
 
 Run either the full `scripts/verify.sh --emulator` or just the Android suite via `scripts/test-emulator.sh` with the serial set. The former calls the latter.
 

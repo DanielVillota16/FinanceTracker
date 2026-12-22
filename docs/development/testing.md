@@ -1,5 +1,7 @@
 # Testing
 
+See [coverage and gaps](coverage.md) for specific assertions and manual checks.
+
 ## Repository checks
 
 Run from the root. The [verification script](../../scripts/verify.sh) exits on failure.
