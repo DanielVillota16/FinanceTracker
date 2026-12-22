@@ -86,6 +86,4 @@ Restore path: sign in → sync FIRST (pure pull into empty DB) → then work que
 
 Failure modes: sync-running blocks reset; remote failure aborts with local intact; phrase mismatch disables Delete.
 
-
-
 For the separate manual draft path, read [voice entry](../features/voice-input.md).

@@ -16,6 +16,8 @@ For a specific feature, start in the [routing table](../AGENTS.md). These refere
 
 ## Opening the project in another client
 
+Use [the six onboarding exercises](development/onboarding.md) to evaluate a fresh session.
+
 Open the repository root. Confirm the client can identify the relevant feature guide from [AGENTS.md](../AGENTS.md). If instruction discovery is unavailable, begin the session with “Read AGENTS.md and follow the route for this task.” All procedures work as ordinary Markdown. No client-specific config, skill installer or previous chat is required.
 
 The three finance skills are authored here. The [lock file](../skills-lock.json) tracks only imported skills. Keep project decisions in the shared guides and avoid editing imported references.

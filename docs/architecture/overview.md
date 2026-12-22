@@ -16,10 +16,10 @@ Room (source of truth) · Supabase (opt-in backup)
 
 ## Entry points & DI
 
-- `FinanceTrackerApp : Application` (`FinanceTrackerApp.kt:25`) builds `AppContainer` (`:36`) and calls `applyStoredAppLanguage`.
+- [FinanceTrackerApp](../../app/src/main/java/doug/financetracker/FinanceTrackerApp.kt) builds `AppContainer` and calls `applyStoredAppLanguage`.
 - `AppContainer` is manual DI (no Hilt): single `FinanceDatabase.get(app)`, `Room*Repository`, `SupabaseProvider`, `AuthRepository`, `SyncEngine`, `ResetManager`, `SmsSenderSettings`, `AppSettings`, plus use cases (`Observe/Create/Update/DeleteTransaction`, `ResolveTagNames`, `IngestSourceMessage(db)`, `ConfirmPendingItem`).
 - UI gets the container via `appContainer(ctx)` and `vmFactory` (`ui/UiHelpers.kt`).
-- `MainActivity.FinanceTrackerRoot`: `NavigationSuiteScaffold` + inner `Scaffold(snackbar)` + `NavHost(start=transactions)`. Best-effort `syncEngine.syncNow()` in `LaunchedEffect`, exceptions swallowed. Routes in `ui/navigation/Routes.kt`; check route definitions for voice, pending and edit arguments.
+- [MainActivity](../../app/src/main/java/doug/financetracker/MainActivity.kt): `NavigationSuiteScaffold` + inner `Scaffold(snackbar)` + `NavHost(start=transactions)`. Best-effort `syncEngine.syncNow()` in `LaunchedEffect`, exceptions swallowed. Routes in `ui/navigation/Routes.kt`; check route definitions for voice, pending and edit arguments.
 
 ## Domain: models
 
@@ -50,7 +50,7 @@ Pure `object` scorers in `domain/correlation/`: `PurchaseCorrelation` (same amou
 ## Remote
 
 `data/remote/supabase/`: `SupabaseProvider` (BuildConfig URL/key, base URL strip, null when unconfigured), `AuthRepository` (email signUp/signIn/signOut, session flows), `RemoteModels` (snake_case DTOs, client UUIDs, no evidence types), `SyncDecisions` (remote>local→ApplyRemote, pending/error→Push, else Keep), `SyncEngine` (tombstones → push with claim-before-write + natural-key adoption + conditional atomic link rewrite → paginated pull with adoption; per-row error isolation; `SessionExpired` guard via `retrieveUserForCurrentSession`; remote deletes never applied), `ResetManager` (phrase gate, local wipe+reseed+signout, optional remote wipe FK-order first).
-SQL: `supabase/migrations/20260925000000_finance_tracker_sync.sql` — uuid PKs, `owner_id DEFAULT auth.uid()`, owner-only RLS (links via EXISTS on both ends), `tags UNIQUE(owner_id,name)`.
+See the [ordered SQL migrations](../../supabase/migrations) for the conditional save RPC and initial schema — uuid PKs, `owner_id DEFAULT auth.uid()`, owner-only RLS (links via EXISTS on both ends), `tags UNIQUE(owner_id,name)`.
 
 ## Services (thin forwarders)
 

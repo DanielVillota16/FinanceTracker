@@ -1,6 +1,5 @@
 # Spanish voice entry
 
-
 Tap **+** for manual entry. Hold **+** until the dictation screen opens, then release.
 Allow microphone access the first time and wait for the listening prompt. Say one
 transaction in Spanish, e.g. “Gasté quince mil en un Uber en efectivo”.

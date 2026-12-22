@@ -6,7 +6,7 @@ Run from the root. The [verification script](../../scripts/verify.sh) exits on f
 
 | Command | Scope |
 | --- | --- |
-| `scripts/verify.sh --quick` | Bash syntax, guide links, English/Spanish keys and format arguments, common private paths and credential patterns |
+| `scripts/verify.sh --quick` | Bash syntax, [six onboarding routes](onboarding.md), guide links, English/Spanish keys and format arguments, common private paths and credential patterns |
 | `scripts/verify.sh` | Quick checks plus debug build, unit and Room tests, lint and unexpected Room schema changes |
 | `ANDROID_SERIAL=emulator-5580 scripts/verify.sh --emulator` | All checks plus the [isolated suite](emulator.md) on the specified disposable emulator |
 
@@ -56,7 +56,6 @@ On a disposable emulator with the isolated test build, paste synthetic messages 
 - Schema change → new migration + extend `MigrationChainTest`; keep `app/schemas/` export.
 - New UI string → add to both locales; check format-arg parity.
 - New ViewModel message → code/enum + screen resolution, never literals.
-
 
 [Disposable emulator and speech tests](emulator.md)
 

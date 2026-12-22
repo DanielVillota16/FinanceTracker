@@ -9,6 +9,8 @@ The suite checks navigation, duplicate ingestion, explicit confirmation, SMS
 broadcast delivery and inbox reimport after confirmation. Repeat at large
 font sizes and in Spanish. Do not distribute the .uitest APK.
 
+Read the [suite launcher](../../scripts/test-emulator.sh) and [instrumentation cases](../../app/src/androidTest/java/doug/financetracker/ReviewFlowTest.kt) before changing coverage. The voice cases require an emulator without a preconfigured recognizer. Check the actual list of executed cases in the log.
+
 ## Voice entry
 
 Run SpanishVoiceParserTest for amount, date, category and account suggestions.

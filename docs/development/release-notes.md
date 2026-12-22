@@ -16,7 +16,6 @@ Capture failures produce generic FinanceCapture warnings in logcat without
 message content. An SMS can be retried from the inbox. Notifications may be
 lost if the OS stops delivery.
 
-
 ## Release baseline • v1.6.2 (11)
 
 - Home includes search, custom dates, account and category filters, optional spending charts and a floating Add button. Settings supports account edits and category icons.

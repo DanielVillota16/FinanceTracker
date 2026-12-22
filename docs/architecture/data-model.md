@@ -3,7 +3,7 @@
 ## Local (Room `finance_tracker.db`, v5, 8 entities)
 
 All entities in `data/local/entity/`, DAOs in `data/local/dao/`, migrations in
-`data/local/database/Migrations.kt`, schema export in `app/schemas/`.
+[Migrations](../../app/src/main/java/doug/financetracker/data/local/database/Migrations.kt), schema export in [app/schemas](../../app/schemas). Follow the [migration workflow](../../.agents/workflows/database-migration.md).
 
 ### accounts
 
