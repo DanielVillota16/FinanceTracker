@@ -1,6 +1,6 @@
 # Isolated Android checks
 
-Use an empty, disposable AOSP emulator with adb, SMS and sqlite3 available.
+Create a disposable phone AVD in Android Studio with a plain AOSP API 34 image, SMS and sqlite3. Use a separate emulator with no accounts or private messages. Boot it and find the serial with `adb devices`. Set ANDROID_SERIAL explicitly. Never use a phone for this script.
 Run `ANDROID_SERIAL=emulator-5580 scripts/test-emulator.sh` with its actual serial.
 The script clears only the .uitest package and leaves a synthetic SMS in the
 emulator inbox. Reimport is limited to the current run. The debug-only

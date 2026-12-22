@@ -1,0 +1,51 @@
+name: FinanceTracker checks
+
+"on":
+  push:
+    branches: [main, "chore/**", "feature/**", "fix/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check repository before building
+        run: scripts/verify.sh --quick
+      - name: Configure Android and Java
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;37.0.0' platform-tools
+      - name: Build, unit tests, Room migrations and lint
+        run: scripts/verify.sh
+      - name: Check Android behavior on a disposable AOSP device
+        env:
+          ANDROID_SERIAL: emulator-5554
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;default;x86_64'
+          "$tools/sdkmanager" emulator "$image"
+          "$tools/avdmanager" create avd -n finance-ci -k "$image" -d pixel_6 <<< no
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd finance-ci -port 5554 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done' || {
+            tail -50 "$RUNNER_TEMP/emulator.log"
+            exit 1
+          }
+          adb shell input keyevent 82
+          scripts/test-emulator.sh

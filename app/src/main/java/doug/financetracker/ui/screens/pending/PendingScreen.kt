@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -247,7 +248,7 @@ private fun PendingCard(
     val primary = candidate.primary
     val p = primary.parsed
     var showSource by remember { mutableStateOf(false) }
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     val isTransfer = candidate.suggestedKind == TransactionKind.TRANSFER
     val title = if (isTransfer) {
@@ -258,7 +259,7 @@ private fun PendingCard(
         TransactionKind.TRANSFER -> kindLabel(TransactionKind.TRANSFER)
         TransactionKind.UNKNOWN ->
             stringResource(R.string.pending_possible) + " " + p.possibleKinds.joinToString(" / ") {
-                context.getString(kindLabelRes(it))
+                resources.getString(kindLabelRes(it))
             }
     }
     val amountText = p.amountPesos?.let { Money.formatCop(it) }

@@ -1,6 +1,20 @@
 # Testing
 
-## How to run
+## Repository checks
+
+Run from the root. The [verification script](../../scripts/verify.sh) exits on failure.
+
+| Command | Scope |
+| --- | --- |
+| `scripts/verify.sh --quick` | Bash syntax, guide links, English/Spanish keys and format arguments, common private paths and credential patterns |
+| `scripts/verify.sh` | Quick checks plus debug build, unit and Room tests, lint and unexpected Room schema changes |
+| `ANDROID_SERIAL=emulator-5580 scripts/verify.sh --emulator` | All checks plus the [isolated suite](emulator.md) on the specified disposable emulator |
+
+The credential check covers tracked and new non-ignored files in the checkout. It cannot certify a clean Git history. Review staged changes separately. Review and stage intentional schema changes before the final run. Gradle reports are under `app/build/reports/`. An unconfigured LocalBackupTest skips. Report this separately.
+
+[GitHub Actions](../../.github/workflows/ci.yml) uses a clean checkout, read-only repository permissions and a disposable API 34 AOSP emulator. No release secrets or production services are required.
+
+## Focused commands
 
 ```bash
 ./gradlew :app:testDebugUnitTest        # full suite

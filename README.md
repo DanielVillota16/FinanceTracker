@@ -93,6 +93,8 @@ notification body. Re-ingesting is idempotent (reports Duplicate).
 
 ## Tests
 
+Run `scripts/verify.sh --quick` for documentation changes or `scripts/verify.sh` for the Android build, tests and lint. See [verification](docs/development/testing.md) for prerequisites and the disposable emulator suite.
+
 `./gradlew :app:testDebugUnitTest` — pure JVM tests (parsers, COP amounts,
 correlation/matching, fingerprinting, sync decisions, DTOs) plus Robolectric
 suites over a real database (migration chain 1→5, idempotent ingestion,

@@ -42,6 +42,6 @@ Use [Android design](.agents/skills/mobile-android-design/SKILL.md), [Supabase](
 ## Verify
 
 [Set up](docs/development/setup.md) then run focused [tests](docs/development/testing.md).
-Run `./gradlew :app:testDebugUnitTest :app:assembleDebug` for app changes.
+Run [scripts/verify.sh](scripts/verify.sh) for app changes, or `scripts/verify.sh --quick` for docs only.
 Use the [isolated emulator](docs/development/emulator.md) for Android behavior.
 Report commands, results, skipped checks and remaining device-only risks.

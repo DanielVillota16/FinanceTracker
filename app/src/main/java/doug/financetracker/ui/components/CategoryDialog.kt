@@ -10,6 +10,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -34,8 +36,8 @@ internal fun CategoryDialog(
     val duplicate = existing == null && tags.any { it.name.equals(clean, true) }
     val selected = choice ?: existing?.symbol()?.key ?: suggestedIcon(clean)
     val chosen = symbols.first { it.key == selected }
-    val resources = LocalContext.current.resources
-    val matches = remember(query, resources.configuration.locales) {
+    val resources = LocalResources.current
+    val matches = remember(query, LocalConfiguration.current.locales) {
         val needle = query.foldName()
         val suggestion = suggestedIcon(needle).takeUnless { it == "Category" }
         symbols.filter {

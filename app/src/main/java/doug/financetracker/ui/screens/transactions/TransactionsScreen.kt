@@ -66,6 +66,8 @@ import java.time.format.FormatStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,6 +87,7 @@ fun TransactionsScreen(
     onEdit: (Long) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val vm: TransactionsViewModel = viewModel(
         factory = vmFactory {
             val c = appContainer(context)
@@ -98,7 +101,7 @@ fun TransactionsScreen(
     var picking by rememberSaveable { mutableStateOf(false) }
     val rangeText = state.range?.let {
         val format = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-            .withLocale(context.resources.configuration.locales[0])
+            .withLocale(LocalConfiguration.current.locales[0])
         "${format.format(it.start)} – ${format.format(it.end)}"
     }
     if (picking) {
@@ -291,11 +294,11 @@ fun TransactionsScreen(
             val activeParts = buildList {
                 state.query.trim().takeIf { it.isNotEmpty() }?.let { add("\"$it\"") }
                 if (state.typeFilter != TypeFilter.ALL) {
-                    add(context.getString(typeLabelRes(state.typeFilter)))
+                    add(resources.getString(typeLabelRes(state.typeFilter)))
                 }
                 rangeText?.let { add(it) }
                 if (state.dateFilter != DateFilter.ALL) {
-                    add(context.getString(dateLabelRes(state.dateFilter)))
+                    add(resources.getString(dateLabelRes(state.dateFilter)))
                 }
                 activeTagName?.let { add("#$it") }
             }
