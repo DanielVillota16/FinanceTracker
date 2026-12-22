@@ -28,6 +28,12 @@ The [project map](docs/INDEX.md) lists deeper references. Archived plans are his
 - Use existing repositories and manual DI. Keep UI text in English and Spanish resources. Keep the UTC-midnight form date contract.
 - Update affected guides in the same change. Confirm behavior in code and tests when a document disagrees.
 
+## Procedures
+
+Open the relevant Markdown directly even if the client has no skill support.
+[Bank parser](.agents/skills/finance-parser/SKILL.md) · [Test selection](.agents/skills/finance-testing/SKILL.md) · [Release](.agents/skills/finance-release/SKILL.md)
+Use [Android design](.agents/skills/mobile-android-design/SKILL.md), [Supabase](.agents/skills/supabase/SKILL.md) or [Postgres](.agents/skills/supabase-postgres-best-practices/SKILL.md) as optional references.
+
 ## Verify
 
 [Set up](docs/development/setup.md) then run focused [tests](docs/development/testing.md).
