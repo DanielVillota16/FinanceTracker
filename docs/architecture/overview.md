@@ -1,4 +1,4 @@
-# ARCHITECTURE.md
+# Overview
 
 ## Layers
 
@@ -62,7 +62,7 @@ SQL: `supabase/migrations/20260925000000_finance_tracker_sync.sql` — uuid PKs,
 
 ## UI
 
-- `transactions/`: `TransactionsViewModel` combines details+tags+4 filters; `TransactionsScreen` single `LazyColumn`, scrollable chip rows, `#tag` chips, summary+Clear.
+- `transactions/`: `TransactionsViewModel` combines details+tags+4 filters; `TransactionsScreen` the Home list, Menta chart choice, filter controls and floating Add action.
 - `pending/`: `PendingViewModel` (candidates flow, select set, bulk confirm with confirmed/needsReview/failed counts → `BulkConfirmed`/`BulkDismissed` events, `OpenEdit` fallback); `PendingScreen` cards with chips, warnings, expandable raw evidence, `FlowRow` actions.
 - `addtransaction/`: edit vs pending-prefill modes; `AccountResolver`-based prefill; `suppressAccountDefault` + `unmatchedHints` (no silent wrong defaults); validation codes (`AccountFormError`); `imePadding`, Next/Done actions.
 - `settings/`: `LazyColumn` cards (accounts, tags, about, notifications, SMS incl. live-vs-import status, extras, auth, sync-if-signed-in, language-if-API33, danger zone, test ingest, add-account dialog); `ON_RESUME` permission refresh; VM holds data states, screen resolves all strings.

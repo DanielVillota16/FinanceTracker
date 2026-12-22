@@ -1,4 +1,4 @@
-# DATA_MODEL.md
+# Data model
 
 ## Local (Room `finance_tracker.db`, v5, 8 entities)
 

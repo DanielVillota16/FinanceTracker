@@ -1,4 +1,4 @@
-# TESTING.md
+# Testing
 
 ## How to run
 
@@ -33,26 +33,18 @@ Verify carrier SMS, notification access, real permission dialogs, OEM battery re
 
 ## Manual verification checklist
 
-After parser/sync/permission changes: install via `installDebug`, paste synthetic messages in test-ingest, run historical import, confirm/dismiss a candidate, toggle airplane mode during sync, revoke/regrant SMS access, switch EN↔ES.
+On a disposable emulator with the isolated test build, paste synthetic messages in test-ingest, run historical import, confirm/dismiss a candidate, use a separate disposable local integration environment for sync, revoke/regrant SMS access, switch EN↔ES.
 
 ## Recommended tests for future changes
 
 - New message shape → synthetic fixture preserving the message format + registry routing test if sender is new.
 - New matcher gate → positive pair + order-symmetry + at least 3 negatives.
 - Schema change → new migration + extend `MigrationChainTest`; keep `app/schemas/` export.
-- New UI string → add to both locales; check format-arg parity (script in commit history greps `%` args).
+- New UI string → add to both locales; check format-arg parity.
 - New ViewModel message → code/enum + screen resolution, never literals.
 
-## Isolated Android checks
 
-Use an empty, disposable AOSP emulator with adb, SMS and sqlite3 available.
-Run `ANDROID_SERIAL=emulator-5580 scripts/test-emulator.sh` with its actual serial.
-The script clears only the .uitest package and leaves a synthetic SMS in the
-emulator inbox. Reimport is limited to the current run. The debug-only
-`-PfinanceDeviceTest=true` option sets a separate package and disables Supabase.
-The suite checks navigation, duplicate ingestion, explicit confirmation, SMS
-broadcast delivery and inbox reimport after confirmation. Repeat at large
-font sizes and in Spanish. Do not distribute the .uitest APK.
+[Disposable emulator and speech tests](emulator.md)
 
 ## Local backup integration
 
@@ -64,14 +56,3 @@ This test always uses 127.0.0.1, creates a synthetic user, uploads a tagged
 purchase, simulates conflicting edits across two databases, and restores to
 a third empty database. Without the key it skips. Use `supabase/tests/sync.sql`
 with an authenticated disposable identity to verify rollback on invalid links.
-
-## Voice entry
-
-Run SpanishVoiceParserTest for amount, date, category and account suggestions.
-On a disposable AOSP emulator with no speech provider, scripts/test-emulator.sh
-exercises long press, typed fallback, duplicate checks and explicit confirmation.
-FixtureSpeechService lives in the instrumentation APK and delivers synthetic
-partial and final results through Android's recognition service. These tests
-do not measure transcription accuracy. To check actual dictation, grant microphone
-access on a device with a Spanish model, dictate a short expense, check the
-editable review and cancel. Verify that a short tap still opens manual entry.

@@ -1,8 +1,8 @@
-# DECISIONS.md
+# Architecture decisions
 
 Labels: [CONFIRMED] = evidenced in code/history; [INFERRED] = strong reading of code without explicit record.
 
-## Pipeline separation (master plan §6,37) [CONFIRMED]
+## Pipeline separation [CONFIRMED]
 
 SMS/notification never create transactions directly; the Source→Parse→Correlate→Candidate→Review→Confirm chain is enforced in code (`IngestSourceMessage`, `ConfirmPendingItem`). Guiding principle: explicit user confirmation over automation.
 

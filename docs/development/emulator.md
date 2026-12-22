@@ -1,0 +1,21 @@
+# Isolated Android checks
+
+Use an empty, disposable AOSP emulator with adb, SMS and sqlite3 available.
+Run `ANDROID_SERIAL=emulator-5580 scripts/test-emulator.sh` with its actual serial.
+The script clears only the .uitest package and leaves a synthetic SMS in the
+emulator inbox. Reimport is limited to the current run. The debug-only
+`-PfinanceDeviceTest=true` option sets a separate package and disables Supabase.
+The suite checks navigation, duplicate ingestion, explicit confirmation, SMS
+broadcast delivery and inbox reimport after confirmation. Repeat at large
+font sizes and in Spanish. Do not distribute the .uitest APK.
+
+## Voice entry
+
+Run SpanishVoiceParserTest for amount, date, category and account suggestions.
+On a disposable AOSP emulator with no speech provider, scripts/test-emulator.sh
+exercises long press, typed fallback, duplicate checks and explicit confirmation.
+FixtureSpeechService lives in the instrumentation APK and delivers synthetic
+partial and final results through Android's recognition service. These tests
+do not measure transcription accuracy. To check actual dictation, grant microphone
+access on a device with a Spanish model, dictate a short expense, check the
+editable review and cancel. Verify that a short tap still opens manual entry.

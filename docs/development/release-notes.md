@@ -1,4 +1,4 @@
-# CURRENT_STATUS.md
+# Release notes
 
 ## Upgrade notes
 

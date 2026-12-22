@@ -1,4 +1,4 @@
-# PERFORMANCE.md
+# Performance
 
 No measured production performance problems are evidenced in the repo (no
 benchmarks, traces, or profiling artifacts found). Everything below is graded
