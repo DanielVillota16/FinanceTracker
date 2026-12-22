@@ -31,7 +31,7 @@ The [project map](docs/INDEX.md) lists deeper references. Archived plans are his
 ## Workflow
 
 [Feature](.agents/workflows/feature.md) · [Bug fix](.agents/workflows/bugfix.md) · [Migration](.agents/workflows/database-migration.md) · [Review](.agents/workflows/code-review.md) · [Release](.agents/workflows/release.md)
-For ongoing tasks, read the [handoff](docs/work/README.md) and compare it with Git. For concurrent writers use [separate worktrees](CONTRIBUTING.md).
+To resume work, follow the [handoff](docs/work/README.md). Run `git status -sb`, `git log -3 --oneline`, `git diff --cached` and `git diff` as separate commands from the repo root. For concurrent writers use [separate worktrees](CONTRIBUTING.md).
 
 ## Procedures
 
