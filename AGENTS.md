@@ -4,6 +4,8 @@ Single entry point for coding agents. Start here and follow only the links relev
 Check `git status -sb` and the current branch before editing. Preserve unrelated work.
 The [project map](docs/INDEX.md) lists deeper references. Archived plans are historical.
 
+Find [symbols](docs/generated/symbols.md), [JUnit cases](docs/generated/tests.md) and [Room tables](docs/generated/database.md) on demand. Refresh with `python3 scripts/index.py --write` after declaration or schema changes.
+
 ## Choose a route
 
 | Change | Read first |
