@@ -21,7 +21,7 @@ Domain validation (`RoomTransactionRepository.validate`): TRANSFER needs both di
 
 ### source_events (local-only)
 
-`SourceEventEntity(id auto, sourceType, sourceIdentifier, receivedAt, eventTime?, rawContent, fingerprint UNIQUE, parsedStatus RECEIVED|PARSED|UNSUPPORTED)`. Indices: fingerprint (unique), receivedAt. Inserted via `insertIgnore` (`-1` = duplicate/race). Never deleted, never synced — no DTO exists for it.
+`SourceEventEntity(id auto, sourceType, sourceIdentifier, receivedAt, eventTime?, rawContent, fingerprint UNIQUE, parsedStatus RECEIVED|PARSED|UNSUPPORTED)`. Indices: fingerprint (unique), receivedAt. Inserted via `insertIgnore` (`-1` = duplicate/race). Retained until explicit data reset, never synced — no DTO exists for it.
 
 ### pending_reviews (local-only)
 
@@ -40,11 +40,13 @@ Domain validation (`RoomTransactionRepository.validate`): TRANSFER needs both di
 - Capture: receiver/listener/importer → `SourceEventEntity` (fingerprint UNIQUE enforces idempotency at the DB level).
 - Interpret: parser output stored as `PendingReviewEntity` columns (queryable, not a blob) + `candidateId` link set by `correlate` inside the same transaction.
 - Confirm: `transactions.create` → `confirmCandidateMembers` links all member reviews to the new tx id; candidate marked CONFIRMED. Dismiss marks reviews + candidate DISMISSED. Evidence rows stay.
-- Sync: dirty rows (`syncStatus != SYNCED`) push via upsert-by-id after claiming a stable `remoteId` locally; pulls insert new or `ApplyRemote` overwrites; tombstones replay deletes remotely.
+- Sync: dirty rows (`syncStatus != SYNCED`) push via the conditional save_finance_row RPC after claiming a stable `remoteId` locally; pulls insert new or `ApplyRemote` overwrites; tombstones replay deletes remotely.
 
 ## Remote (Supabase Postgres)
 
-Migration: `supabase/migrations/20260925000000_finance_tracker_sync.sql`. Tables: `accounts`, `tags` (`UNIQUE(owner_id,name)`), `transactions` (`CHECK type`, `CHECK amount>0`, account FKs `SET NULL`), `transaction_tags` (composite PK, both `CASCADE`, no `owner_id`). All rows carry `owner_id uuid DEFAULT auth.uid() REFERENCES auth.users CASCADE` + `created_at_ms/updated_at_ms` (client-managed millis, LWW conflict key). RLS enabled: one `FOR ALL USING/WITH CHECK (auth.uid()=owner_id)` policy per table; links gated via `EXISTS` on both ends' ownership. Indices: `owner_id`, `(owner_id, date_time_ms DESC)`. No columns for raw content anywhere by design.
+Migration: `supabase/migrations/20260925000000_finance_tracker_sync.sql`. Tables: `accounts`, `tags` (`UNIQUE(owner_id,name)`), `transactions` (`CHECK type`, `CHECK amount>0`, account FKs `SET NULL`), `transaction_tags` (composite PK, both `CASCADE`, no `owner_id`). Except for the link table, rows carry `owner_id uuid DEFAULT auth.uid() REFERENCES auth.users CASCADE` + `created_at_ms/updated_at_ms` (client-managed millis, LWW conflict key). RLS enabled: one `FOR ALL USING/WITH CHECK (auth.uid()=owner_id)` policy per table; links gated via `EXISTS` on both ends' ownership. Indices: `owner_id`, `(owner_id, date_time_ms DESC)`. No columns for raw content anywhere by design.
+
+The subsequent `20261216000000_atomic_backup.sql` migration adds the conditional save RPC. It applies a transaction and its links together.
 
 ## Keys, indexes, constraints summary
 

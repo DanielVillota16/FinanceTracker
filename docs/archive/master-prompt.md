@@ -1,3 +1,5 @@
+> Historical design only. Start at [AGENTS.md](../../AGENTS.md) for current instructions.
+
 # FinanceTracker — Final Implementation Plan
 
 ## 1. Project Context

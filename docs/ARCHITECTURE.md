@@ -5,21 +5,21 @@
 ```text
 UI (Compose screens + ViewModels)
   ↓ use cases / repository interfaces
-domain/model|parser|correlation|usecase|repository  (pure Kotlin, no Android)
+domain/model|parser|correlation|usecase|repository  (business logic, with Room transaction boundaries in ingestion)
   ↓
 data/repository (Room-backed) · data/local · data/remote/supabase
   ↓
 Room (source of truth) · Supabase (opt-in backup)
 ```
 
-`service/` forwarders sit outside the layers: they capture Android events and call `IngestSourceMessage`, nothing more.
+`service/` forwarders sit outside the layers: they capture Android events and call `IngestSourceMessage`, with separate services for badge updates and scheduled backup.
 
 ## Entry points & DI
 
 - `FinanceTrackerApp : Application` (`FinanceTrackerApp.kt:25`) builds `AppContainer` (`:36`) and calls `applyStoredAppLanguage`.
 - `AppContainer` is manual DI (no Hilt): single `FinanceDatabase.get(app)`, `Room*Repository`, `SupabaseProvider`, `AuthRepository`, `SyncEngine`, `ResetManager`, `SmsSenderSettings`, `AppSettings`, plus use cases (`Observe/Create/Update/DeleteTransaction`, `ResolveTagNames`, `IngestSourceMessage(db)`, `ConfirmPendingItem`).
 - UI gets the container via `appContainer(ctx)` and `vmFactory` (`ui/UiHelpers.kt`).
-- `MainActivity.FinanceTrackerRoot`: `NavigationSuiteScaffold` + inner `Scaffold(snackbar)` + `NavHost(start=transactions)`. Best-effort `syncEngine.syncNow()` in `LaunchedEffect`, exceptions swallowed. Routes in `ui/navigation/Routes.kt`; add/edit uses `add_transaction?editId={editId}&pendingId={pendingId}` with `-1` = null.
+- `MainActivity.FinanceTrackerRoot`: `NavigationSuiteScaffold` + inner `Scaffold(snackbar)` + `NavHost(start=transactions)`. Best-effort `syncEngine.syncNow()` in `LaunchedEffect`, exceptions swallowed. Routes in `ui/navigation/Routes.kt`; check route definitions for voice, pending and edit arguments.
 
 ## Domain: models
 
@@ -28,7 +28,7 @@ Room (source of truth) · Supabase (opt-in backup)
 ## Domain: parsers
 
 Contract `domain/parser/TransactionParser.kt`: `TransactionParser{institution, canHandle, parse}`, `ParsedTransaction` (amountPesos, direction, kind + possibleKinds, institution, hints, counterparty, timestampMillis, reference, confidence, warnings), `AccountHint(lastDigits,label,isCash+CASH)`.
-Implementations: `BancolombiaParser`, `NequiParser`, `DavibankParser`, `GoogleWalletParser : NotificationParser`, `BbvaParser : NotificationParser`. `NotificationParser` adds `matchesPackage`. Helpers: `ParserUtils` (timestamp with 2-digit-year → 2000+yy, suffix `\*(\d{3,})`, counterparty cleaning), `CopAmountParser` (rightmost-separator-is-decimal, thousands vs 2-digit decimals, malformed → null).
+Implementations: `BancolombiaParser`, `NequiParser`, `DavibankParser`, `NequiNotificationParser, GoogleWalletParser : NotificationParser`, `BbvaParser : NotificationParser`. `NotificationParser` adds `matchesPackage`. Helpers: `ParserUtils` (timestamp with 2-digit-year → 2000+yy, suffix `\*(\d{3,})`, counterparty cleaning), `CopAmountParser` (rightmost-separator-is-decimal, thousands vs 2-digit decimals, malformed → null).
 Routing: `ParserRegistry.parse(raw, sender?)` — `parserForSender` (sender ID ground truth; exact `85540` → Bancolombia) else `parserFor` (first-named bank wins, then Nequi>Davi>Bancolombia order). `NotificationParserRegistry` is package-based and fully separate.
 
 ## Domain: correlation
@@ -37,14 +37,14 @@ Pure `object` scorers in `domain/correlation/`: `PurchaseCorrelation` (same amou
 
 ## Use cases
 
-`domain/usecase/`: `IngestSourceMessage(db)` — fingerprint check → parse (sender-aware for SMS, package-first for notifications) → `withTransaction` insert `SourceEventEntity` (`insertIgnore`, `-1` = race-won duplicate) → create/find `PendingReview` → `correlate` (purchase join else transfer join on solo candidates with `markTransfer`, else new candidate). `ConfirmPendingItem` — transfer candidates via `confirmTransfer` (both legs → one TRANSFER), else single-snapshot with `AmbiguousKind`/`NeedsAccountSelection` fallthrough to the edit form. `TransactionUseCases.kt` — thin observe/create/update/delete/resolve wrappers.
+`domain/usecase/`: `IngestSourceMessage(db)` — fingerprint check → parse (sender-aware for SMS, package-first for notifications) → `withTransaction` insert `SourceEventEntity` (`insertIgnore`, `-1` = race-won duplicate) → create/find `PendingReview` → `correlate` (strict Nequi pair else purchase join else transfer join on solo candidates with `markTransfer`, else new candidate). `ConfirmPendingItem` — transfer candidates via `confirmTransfer` (both legs → one TRANSFER), else single-snapshot with `AmbiguousKind`/`NeedsAccountSelection` fallthrough to the edit form. `TransactionUseCases.kt` — thin observe/create/update/delete/resolve wrappers.
 
 ## Data layer
 
 - Room `FinanceDatabase` v5, 8 entities, `exportSchema=true`, schemas in `app/schemas/`, explicit `Migrations.ALL` (1→5), no destructive fallback, `SeedCallback` inserts 5 default accounts in the creation transaction.
 - DAOs: `AccountDao`, `TransactionDao` (+`TransactionWithTags` relation), `TagDao`, `SourceEventDao` (`insertIgnore`), `PendingReviewDao` (+`PendingReviewWithSource`, candidate link/confirm/dismiss batch queries), `TransactionCandidateDao` (`markTransfer`), `SyncTombstoneDao`.
 - Mappers: `Mappers.kt` (account/tx/tag, tolerant `SyncStatus` fallback), `PendingMappers.kt` (U+001F-joined lists, hint mapping).
-- Preferences (DataStore, never synced): `AppSettings` (app_language, `LocaleManager` API 33+), `SmsSenderSettings` (extra_sms_senders set).
+- Preferences (DataStore, never synced): `AppSettings` (chart, category icons, language, `LocaleManager` API 33+), `SmsSenderSettings` (extra_sms_senders set).
 - Repositories `data/repository/`: `RoomTransactionRepository` (combine flows, PENDING_UPLOAD/UPDATE marking, tombstone-on-delete, transfer validation), `RoomAccountRepository`, `RoomTagRepository`, `RoomPendingReviewRepository` (candidate grouping, whole-candidate confirm), `RoomSourceEventRepository` (getById only).
 
 ## Remote
@@ -55,10 +55,10 @@ SQL: `supabase/migrations/20260925000000_finance_tracker_sync.sql` — uuid PKs,
 ## Services (thin forwarders)
 
 - `service/sms/SmsReceiver`: `SMS_RECEIVED` → multipart join → container → verified-list check then DataStore extras → `ingestSourceMessage("SMS",…)` on IO via `goAsync`; never crashes delivery.
-- `service/sms/SmsHistoryImporter`: `READ_SMS`-gated inbox query (`ADDRESS,BODY,DATE` ASC, optional since), pure `importRows` tally loop, same pipeline (idempotent).
+- `service/sms/SmsHistoryImporter`: `READ_SMS`-gated inbox query (`ADDRESS,BODY,DATE_SENT,DATE` ASC, optional since), pure `importRows` tally loop, same pipeline (idempotent).
 - `service/sms/SupportedSmsSenders`: markers substring + exact `85540` + user extras; fail-closed.
 - `service/notification/FinanceNotificationListener`: monitored-package + skip `FLAG_ONGOING_EVENT` → title+(bigText?:text) → ingest `("NOTIFICATION",pkg,body,postTime)`.
-- `service/notification/MonitoredPackages` (Wallet + `co.com.bbva.mb` + registry fallback), `NotificationAccess` (listener-enabled check, settings intent).
+- `service/notification/MonitoredPackages` (Wallet + Nequi + `co.com.bbva.mb` + registry fallback), `NotificationAccess` (listener-enabled check, settings intent).
 
 ## UI
 

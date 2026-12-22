@@ -10,7 +10,7 @@ None. No profiling data exists; do not claim otherwise.
 
 ## Potential bottlenecks (theoretical, ordered by expected value)
 
-### 1. Correlation scan is O(queue) per ingest — LOW priority
+### 1. Correlation scan is bounded per ingest — LOW priority
 - Current: `IngestSourceMessage.correlate` loads `findRecentPending(100)` and scores each with pure functions, inside the ingest transaction.
 - Why maybe a problem: 100-row scan per SMS is trivial today, but the queue could grow into hundreds of unreviewed items on a neglected device.
 - Evidence: code inspection only (`CORRELATION_LOOKBACK=100`).
@@ -36,13 +36,13 @@ within database creation, before the first query.
 ### 5. Startup does best-effort sync on the main composition — LOW priority
 - Current: `FinanceTrackerRoot` launches `syncNow()` in `LaunchedEffect(Unit)`.
 - Cost: one coroutine + early network; swallowed failures. Fine, but it competes with first-frame DB load.
-- Recommendation: defer to `RepeatOnLifecycle(STARTED)` + small delay, or `WorkManager` periodic sync (also enables background backup). Complexity medium. Only if startup feels slow.
+- Recommendation: defer to `RepeatOnLifecycle(STARTED)` + small delay, or measure the existing daily JobScheduler path separately. Complexity medium. Only if startup feels slow.
 
 ### 6. Build/dev performance — INFORMATIONAL
 - KSP + Robolectric + JDK 21 provisioning make clean builds slow (~1 min+ assemble). Incremental builds are fine. `android.disallowKotlinSourceSets=false` and config-cache reuse are already in place. No action.
 
 ### 7. Battery — INFORMATIONAL
-- Receivers are manifest-declared, event-driven, no polling; listener skips ongoing notifications; services do no network. Nothing to optimize.
+- Receivers are manifest-declared, event-driven, no polling; listener skips ongoing notifications; scheduled backup requires network access. Measure job frequency separately.
 
 ## What NOT to do
 

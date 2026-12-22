@@ -9,7 +9,7 @@ UI in English and Spanish, amounts in COP (exact `Long` pesos — never floating
 ```text
 SMS / Notification
         ↓
-   SourceEvent            raw evidence, never deleted, local-only
+   SourceEvent            accepted evidence, retained locally until reset
         ↓
      Parser               deterministic regex rules, no network/AI
         ↓
@@ -46,6 +46,14 @@ explicit confirmation; weak evidence stays separate for the user to resolve.
 
 Only transactions, accounts, tags and their links sync. Raw SMS/notification
 text, source events and candidates never leave the device.
+
+### Spanish voice entry
+
+Hold **+**, allow microphone access and say “Me gasté quince mil en una arepa”.
+Review the suggested fields and choose an account before saving. A short tap
+still opens the manual form. If offline Spanish is unavailable, type the phrase,
+download an offered model or opt into system dictation for one attempt.
+The system provider may process audio online.
 
 ### Menta appearance
 

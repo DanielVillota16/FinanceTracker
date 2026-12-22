@@ -1,3 +1,5 @@
+> Historical design only. Start at [AGENTS.md](../../AGENTS.md) for current instructions.
+
 # PROJECT_CONTEXT.md — FinanceTracker entry point
 
 ## Purpose

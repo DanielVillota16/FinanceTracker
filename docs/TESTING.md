@@ -3,7 +3,7 @@
 ## How to run
 
 ```bash
-./gradlew :app:testDebugUnitTest        # full suite (~150 tests)
+./gradlew :app:testDebugUnitTest        # full suite
 ./gradlew :app:testDebugUnitTest --tests "doug.financetracker.parser.*"
 ./gradlew :app:assembleDebug           # build check
 ./gradlew :app:assembleRelease         # signed release (needs local.properties keys)
@@ -33,11 +33,11 @@ Verify carrier SMS, notification access, real permission dialogs, OEM battery re
 
 ## Manual verification checklist
 
-After parser/sync/permission changes: install via `installDebug`, paste real messages in test-ingest, run historical import, confirm/dismiss a candidate, toggle airplane mode during sync, revoke/regrant SMS access, switch EN↔ES.
+After parser/sync/permission changes: install via `installDebug`, paste synthetic messages in test-ingest, run historical import, confirm/dismiss a candidate, toggle airplane mode during sync, revoke/regrant SMS access, switch EN↔ES.
 
 ## Recommended tests for future changes
 
-- New message shape → verbatim-fixture parser test + registry routing test if sender is new.
+- New message shape → synthetic fixture preserving the message format + registry routing test if sender is new.
 - New matcher gate → positive pair + order-symmetry + at least 3 negatives.
 - Schema change → new migration + extend `MigrationChainTest`; keep `app/schemas/` export.
 - New UI string → add to both locales; check format-arg parity (script in commit history greps `%` args).

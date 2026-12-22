@@ -16,42 +16,14 @@ Capture failures produce generic FinanceCapture warnings in logcat without
 message content. An SMS can be retried from the inbox. Notifications may be
 lost if the OS stops delivery.
 
-## Completed (verified in code; ~150 tests pass)
 
-- Manual transactions: create/edit/delete, expense/income/transfer, tags, search + type/date/tag filters, account selection, active-filter summary + Clear.
-- Detection: Bancolombia/Nequi/Davivienda SMS, Wallet/BBVA notifications, `SmsReceiver` + `SmsHistoryImporter`, sender allowlist + user extras, idempotent ingestion (fingerprint UNIQUE + `insertIgnore`).
-- Review: candidates with primary/confidence/counterparties, confirm/edit/dismiss + bulk, prefilled edit form, evidence retained and expandable.
-- Classification: expense/income/transfer, `AccountResolver` (suffix→institution→label, owned-only), Cash-as-account, ambiguous→review.
-- Integrity: `PurchaseCorrelation`, `TransferMatcher`, exact pesos, `Format.kt` UTC-midnight contract, verbatim-fixture parser tests, DB constraints.
-- Offline-first: Room v5 source of truth, retry-safe sync, failures never block.
-- Sync: RLS migration, publishable-key-only, deterministic LWW local-wins, tombstones, session/config guards, reset with type-to-confirm.
-- Hardening: explicit migrations 1→5 + schemas, real-DB tests, permission resume-refresh, ongoing-notification guard, security/a11y audit, README.
-- i18n: EN + ES full parity, per-app switch (API 33+), locale-aware dates, es-CO money.
-- Release: minSdk 26, signed release config, custom launcher icon, Easy-Mode layout fixes.
+## Release baseline • v1.6.2 (11)
 
-## Partially implemented / known gaps
+- Home includes search, custom dates, account and category filters, optional spending charts and a floating Add button. Settings supports account edits and category icons.
+- Tap Add for manual entry. Hold for Spanish voice entry with editable review, typed fallback and a same-day duplicate warning.
+- SMS covers Bancolombia, Nequi and Davibank. Google Wallet, BBVA and Nequi have notification parsers. Rejected login alerts stay out of review. The pending badge counts candidates.
+- Room v5 stores local data. Backup is opt-in, with manual, startup and scheduled paths. Daily jobs use Android JobScheduler. Cloud sync has no point-in-time restore.
 
-- BBVA parsers cover credit-card purchases only; BBVA transfers/ATM shapes are minimal by design (owner has no such products). New real messages → add fixtures.
-- Davibank/Nequi sender IDs beyond verified codes rely on user-added extras until confirmed on-device.
-- Known parser warnings are localized on display. Unrecognized historical warnings retain their original text.
-- No reporting/dashboard (explicit non-goal); data model supports it (`Money.totalsOf` pattern).
-- No selective/point-in-time restore: sync merges LWW; restore = full pull into empty DB.
+## Coverage limits
 
-## Planned (from master plan, not started)
-
-- Nothing from Phases 1–8 remains unimplemented. Open threads are reactive: new message fixtures, new sender codes, ES copy polish, on-device verification of new flows.
-
-## TODOs in code
-
-- None: `TODO|FIXME|HACK|XXX` grep over `app/src/main/java` returns only one doc-comment line mentioning the word "shape" contextually (no action items).
-
-## Known bugs / tech debt
-
-- None open that are evidenced in code. Recently fixed (history): yesterday-date bug, sync duplicates, deaf SMS receiver (missing `RECEIVE_SMS` request), cross-bank misrouting, Ktor-engine launch crash, Easy-Mode overflows.
-- Watch items: `findRecentPending(LOOKBACK=100)` bounds correlation scanning (fine at single-user scale); `ResetManager.wipeRemote` uses unfiltered table deletes (relies on RLS scoping — correct but worth knowing).
-
-## Unresolved questions
-
-- NEEDS CONFIRMATION: whether `pending_bulk_*` plural `one` forms are exercised anywhere (single-select bulk of 1 is possible but untested in UI).
-- UNKNOWN: real-world shapes for BBVA transfers/ATM (no owner products, no fixtures).
-- UNKNOWN: whether the other household member's device/Android version for the shared APK needs minSdk < 26 (currently 26; supabase-kt floor).
+New BBVA transfer and ATM formats need fixtures. Unverified SMS senders can be added locally. Check OEM delivery, microphone quality, launcher badges and power management on hardware. Simulated speech tests exercise callbacks only.

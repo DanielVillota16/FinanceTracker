@@ -40,13 +40,13 @@ util/  Format.kt (dates, COP parsing)
 - DB: `FinanceDatabase` v5, 8 entities, `exportSchema=true`, schemas in `app/schemas/`. Explicit `Migrations` 1→5; no destructive fallback. New schema change = new migration + test.
 - i18n: `values/strings.xml` (EN) + `values-es/strings.xml` full parity incl. plurals; reset phrase is locale-dependent. Dates follow app locale; money stays `es-CO`. In-app switch needs API 33+, guarded.
 - Dates: `Format.kt` contract — form date = UTC midnight of local day (`startOfLocalDayUtc` for prefill/default, `startOfUtcDay` for picker output, `formatFormDate` reads UTC).
-- Tests: fakes + `runTest`/`StandardTestDispatcher`/`setMain`; DB tests are Robolectric (`@Config(sdk=[35])`, JDK 21 toolchain pin). Verbatim production SMS fixtures in parser tests.
+- Tests: fakes + `runTest`/`StandardTestDispatcher`/`setMain`; DB tests are Robolectric (`@Config(sdk=[35])`, JDK 21 toolchain pin). Use synthetic, format-preserving SMS fixtures in parser tests.
 
 ## Commands
 
 ```bash
 ./gradlew :app:assembleDebug            # build
-./gradlew :app:testDebugUnitTest        # full unit suite (~150 tests)
+./gradlew :app:testDebugUnitTest        # full unit suite
 ./gradlew :app:assembleRelease          # signed release (needs gitignored local.properties keys)
 ```
 
@@ -60,4 +60,4 @@ Stability of capture/classification over new features. Non-goals: budgeting, goa
 
 ## Deeper docs
 
-Start at `docs/PROJECT_CONTEXT.md` (includes Agent Continuation Guide), then `ARCHITECTURE.md`, `DATA_MODEL.md`, `WORKFLOWS.md`, `DECISIONS.md`, `CURRENT_STATUS.md`, `TESTING.md`, `PERFORMANCE.md`. Plan of record: `.agents/master-prompt.md`.
+Start at `docs/PROJECT_CONTEXT.md` (includes Agent Continuation Guide), then `ARCHITECTURE.md`, `DATA_MODEL.md`, `WORKFLOWS.md`, `DECISIONS.md`, `CURRENT_STATUS.md`, `TESTING.md`, `PERFORMANCE.md`. Historical plans in `docs/archive/` are reference only.

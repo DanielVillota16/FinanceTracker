@@ -10,7 +10,7 @@ SMS_RECEIVED broadcast
   ↓ fingerprint = sha256(norm(type|id|content|eventTime)); existing → Duplicate
   ↓ ParserRegistry.parse(raw, sender=sender) — sender ground truth, text fallback
   ↓ withTransaction: insertIgnore SourceEvent → PendingReview row → correlate
-  ↓ CandidateMerger (purchase) else TransferMatcher (solo candidates) else new candidate
+  ↓ Nequi cross-channel check, else CandidateMerger (purchase) else TransferMatcher (solo candidates) else new candidate
   ↓ Pending Review card (confirm/edit/dismiss, evidence expandable)
 ```
 
@@ -20,9 +20,9 @@ Edge cases: multipart reassembly; unknown sender → dropped before any row; unp
 
 ```text
 Settings 7/30/90d/All → READ_SMS check
-  ↓ SmsHistoryImporter.importFromInbox: inbox query ADDRESS,BODY,DATE ASC, DATE>=since
+  ↓ SmsHistoryImporter.importFromInbox: inbox query ADDRESS,BODY,DATE_SENT,DATE ordered by DATE ASC, DATE>=since
   ↓ importRows (pure loop, oldest-first): blank skip → sender gate → ingest → tally
-  ↓ same IngestSourceMessage pipeline (idempotent re-runs → Duplicate counts)
+  ↓ check sent and legacy receipt fingerprints, then the same IngestSourceMessage pipeline (idempotent re-runs → Duplicate counts)
   ↓ summary: examined/new/duplicates/unsupported/other-senders
 ```
 
@@ -32,7 +32,7 @@ Settings 7/30/90d/All → READ_SMS check
 onNotificationPosted → MonitoredPackages check → skip FLAG_ONGOING_EVENT
   ↓ title + (bigText ?: text), blank → drop
   ↓ IngestSourceMessage("NOTIFICATION", package, body, postTime) on IO
-  ↓ NotificationParserRegistry.parse(package, text) ?: SMS registry fallback
+  ↓ NotificationParserRegistry.parserFor(package) → a known parser rejecting the alert stops ingestion before storage
   ↓ same correlate → review path; Wallet body has no date → postTime is event time
 ```
 
@@ -54,7 +54,7 @@ One-tap confirm / bulk confirm / edit-prefill
   ↓ transfer candidate? → confirmTransfer (OUT+IN legs → one TRANSFER)
   ↓ else single snapshot: amount+date required; resolve hints+institution
   ↓ UNKNOWN → AmbiguousKind → OpenEdit; unresolvable → NeedsAccountSelection → OpenEdit
-  ↓ transactions.create → confirm(primary) links ALL members to same tx id
+  ↓ create and confirm atomically → confirmation links ALL members to same tx id
 ```
 
 Bulk: per-candidate try/catch counting confirmed/needsReview/failed → `BulkConfirmed` event; dismiss retires whole candidates (evidence kept).
@@ -72,7 +72,7 @@ syncNow (guarded: unconfigured → NotConfigured; no session → SignedOut;
   ↓ Success(pushed, pulled, errors, firstError) — per-row isolation, retry next run
 ```
 
-Auto-sync fires on app start (best-effort, swallowed). Manual: Settings Sync now (signed-in only).
+Auto-sync fires on app start (best-effort, swallowed). Signed-in users can run Sync now or enable the daily network job.
 
 ## 7. Reset
 
