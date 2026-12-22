@@ -45,6 +45,8 @@ Use [Android design](.agents/skills/mobile-android-design/SKILL.md), [Supabase](
 Run [scripts/verify.sh](scripts/verify.sh) for app changes, or `scripts/verify.sh --quick` for docs only.
 Use the [isolated emulator](docs/development/emulator.md) for Android behavior.
 
-- Read the actual assertions before describing test coverage. Name the case and distinguish what it checks from what still needs visual or device verification.
+- Verify each cited path and declaration in the checkout. Kotlin symbols may live in differently named files.
+- Read the assertion and fixture before claiming coverage. Specify the scenario, channel and direction. Search related suites before reporting a gap, and scope negative claims to what you checked.
+- For consequential claims, cite the file, test or command that verifies them. Label inferences and unverified details, including what would settle them.
 - Separate code inspection, commands actually run, and proposed checks. Report skipped checks and risks. Avoid running the same suite twice.
 - Verify platform claims with official documentation when permitted. Distinguish project policy from Android behavior and store requirements. If evidence is unavailable, flag the uncertainty.
